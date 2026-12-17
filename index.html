@@ -1,0 +1,2452 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>Admin Panel By DPMods</title>
+    <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@500;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+
+    <style>
+        #nl-badge, .nl-badge, [aria-label*="Netlify"], [aria-controls="nl-card"], #netlify-badge, iframe[src*="netlify"] {
+            display: none !important; visibility: hidden !important; opacity: 0 !important;
+            pointer-events: none !important; position: absolute !important; top: -9999px !important; width: 0 !important; height: 0 !important;
+        }
+
+        :root {
+            --cyan: #00E5FF;
+            --cyan-dim: rgba(0, 229, 255, 0.13);
+            --cyan-border: rgba(0, 229, 255, 0.34);
+            --purple: #8B5CF6;
+            --purple-dim: rgba(139, 92, 246, 0.16);
+            --purple-border: rgba(139, 92, 246, 0.38);
+            --grad: linear-gradient(135deg, #00E5FF 0%, #8B5CF6 100%);
+            --glow: 0 0 22px rgba(0, 229, 255, 0.32), 0 0 12px rgba(139, 92, 246, 0.25);
+
+            --bg-dark: #06070C;
+            --bg-glass: rgba(15, 18, 29, 0.72);
+            --bg-glass-strong: rgba(13, 15, 25, 0.88);
+            --bg-input: rgba(8, 10, 17, 0.78);
+
+            --border: rgba(255, 255, 255, 0.085);
+            --border-hover: rgba(255, 255, 255, 0.16);
+
+            --text-main: #F8FAFC;
+            --text-muted: #8B93AB;
+
+            --success: #22C55E;
+            --success-dim: rgba(34, 197, 94, 0.14);
+            --warning: #F59E0B;
+            --warning-dim: rgba(245, 158, 11, 0.14);
+            --danger: #FF4D6A;
+            --danger-dim: rgba(255, 77, 106, 0.14);
+
+            --nav-height: 74px;
+            color-scheme: dark;
+            font-family: 'Montserrat', sans-serif;
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+        input, textarea, select { user-select: auto; font-family: inherit; }
+        ::-webkit-scrollbar { display: none; }
+
+        body {
+            background: var(--bg-dark);
+            color: var(--text-main);
+            min-height: 100dvh;
+            overflow-x: hidden;
+            overscroll-behavior-y: contain;
+        }
+
+        /* Ambient Glass Backdrop Orbs */
+        .ambient-bg {
+            position: fixed; inset: 0; z-index: -1; pointer-events: none; overflow: hidden;
+        }
+        .orb {
+            position: absolute; border-radius: 50%; filter: blur(95px); opacity: 0.28;
+        }
+        .orb-1 { width: 320px; height: 320px; background: #00E5FF; top: -90px; left: -90px; }
+        .orb-2 { width: 360px; height: 360px; background: #8B5CF6; bottom: -100px; right: -100px; }
+
+        .app-container {
+            max-width: 620px; margin: 0 auto;
+            padding-bottom: calc(var(--nav-height) + 32px + env(safe-area-inset-bottom));
+            display: flex; flex-direction: column; min-height: 100dvh; position: relative;
+        }
+
+        /* --- TOAST / DYNAMIC ISLAND --- */
+        #toast {
+            position: fixed; top: 16px; left: 50%; transform: translateX(-50%) translateY(-16px) scale(0.9);
+            background: rgba(18, 22, 36, 0.94); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
+            border: 1px solid var(--cyan-border); color: #fff;
+            border-radius: 14px; padding: 11px 18px;
+            display: flex; align-items: center; gap: 9px;
+            font-size: 0.82rem; font-weight: 700; letter-spacing: 0.2px;
+            opacity: 0; visibility: hidden; pointer-events: none; z-index: 99999;
+            max-width: 92vw; text-align: center;
+            box-shadow: 0 12px 32px rgba(0, 0, 0, 0.7), var(--glow);
+            transition: all 0.28s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+        #toast.show { opacity: 1; visibility: visible; transform: translateX(-50%) translateY(0) scale(1); }
+        #toast.error { border-color: rgba(255, 77, 106, 0.55); box-shadow: 0 12px 32px rgba(0, 0, 0, 0.7), 0 0 18px rgba(255, 77, 106, 0.28); }
+        #toast.error i { color: var(--danger); }
+        #toast.success i { color: var(--cyan); }
+
+        /* --- LOGIN SCREEN --- */
+        #login-screen {
+            position: fixed; inset: 0; z-index: 600;
+            display: flex; flex-direction: column; justify-content: center; align-items: center;
+            padding: 24px; text-align: center; overflow-y: auto;
+            background: radial-gradient(circle at 20% 15%, rgba(0, 229, 255, 0.14), transparent 45%),
+                        radial-gradient(circle at 80% 85%, rgba(139, 92, 246, 0.18), transparent 50%),
+                        var(--bg-dark);
+            transition: opacity 0.32s ease;
+        }
+        .login-wrap { width: 100%; max-width: 390px; display: flex; flex-direction: column; align-items: center; }
+        .login-logo {
+            width: 72px; height: 72px; border-radius: 22px;
+            background: var(--grad); display: flex; align-items: center; justify-content: center;
+            font-size: 2rem; color: #06070C; margin-bottom: 14px; box-shadow: var(--glow);
+        }
+        .login-title {
+            font-size: 1.75rem; font-weight: 900; letter-spacing: -0.6px; text-transform: uppercase;
+            background: linear-gradient(90deg, #FFFFFF, #A5F3FC 55%, #C4B5FD);
+            -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+        }
+        .login-credit {
+            font-size: 0.7rem; font-weight: 800; letter-spacing: 2.2px; text-transform: uppercase;
+            color: var(--cyan); margin: 4px 0 22px;
+        }
+
+        .glass-card {
+            background: var(--bg-glass); backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px);
+            border: 1px solid var(--border); border-radius: 20px; padding: 20px;
+            box-shadow: 0 18px 42px rgba(0, 0, 0, 0.45);
+        }
+        .login-card { width: 100%; margin-bottom: 14px; }
+
+        .input-group { margin-bottom: 13px; text-align: left; width: 100%; }
+        .input-group label {
+            display: block; font-size: 0.62rem; color: var(--text-muted); font-weight: 800;
+            margin-bottom: 6px; padding: 0 3px; text-transform: uppercase; letter-spacing: 0.8px;
+        }
+        .input-group input, .input-group textarea, .input-group select {
+            width: 100%; background: var(--bg-input); border: 1px solid var(--border);
+            border-radius: 12px; padding: 12px 14px; color: var(--text-main);
+            font-size: 0.86rem; font-weight: 600; outline: none; transition: border-color 0.2s, box-shadow 0.2s;
+        }
+        .input-group textarea { resize: vertical; min-height: 68px; line-height: 1.45; }
+        .input-group input:focus, .input-group textarea:focus, .input-group select:focus {
+            border-color: var(--cyan); box-shadow: 0 0 0 3px rgba(0, 229, 255, 0.14);
+        }
+        .input-group select option { background: #101320; color: #fff; }
+        .input-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+        .input-row .input-group { margin-bottom: 10px; }
+
+        .mono { font-family: 'JetBrains Mono', monospace !important; }
+
+        .btn-primary {
+            width: 100%; padding: 14px 18px; border: none; border-radius: 13px;
+            background: var(--grad); color: #06070C;
+            font-size: 0.88rem; font-weight: 900; letter-spacing: 0.9px; text-transform: uppercase;
+            cursor: pointer; transition: transform 0.18s, opacity 0.18s; box-shadow: var(--glow);
+            display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+        }
+        .btn-primary:active { transform: scale(0.97); opacity: 0.9; }
+
+        .btn-ghost {
+            width: 100%; padding: 12px 14px; border-radius: 12px;
+            background: rgba(255, 255, 255, 0.05); border: 1px solid var(--border);
+            color: var(--text-main); font-size: 0.78rem; font-weight: 800; letter-spacing: 0.6px;
+            text-transform: uppercase; cursor: pointer; transition: 0.18s;
+            display: inline-flex; align-items: center; justify-content: center; gap: 7px;
+        }
+        .btn-ghost:active { transform: scale(0.97); background: rgba(255, 255, 255, 0.1); }
+
+        .login-error {
+            display: none; text-align: left; margin-bottom: 13px; padding: 11px 13px; border-radius: 12px;
+            background: var(--danger-dim); border: 1px solid rgba(255, 77, 106, 0.4);
+            color: #FF8FA3; font-size: 0.73rem; font-weight: 600; line-height: 1.45; word-break: break-word;
+        }
+
+        .saved-list-head {
+            display: flex; justify-content: space-between; align-items: center;
+            width: 100%; padding: 6px 4px 8px; font-size: 0.65rem; font-weight: 800;
+            text-transform: uppercase; letter-spacing: 1px; color: var(--text-muted);
+        }
+        .saved-item {
+            width: 100%; background: var(--bg-glass); border: 1px solid var(--border);
+            border-radius: 12px; padding: 11px 14px; margin-bottom: 8px;
+            display: flex; align-items: center; justify-content: space-between; gap: 10px; cursor: pointer;
+        }
+        .saved-item:active { background: rgba(255, 255, 255, 0.06); }
+        .saved-host {
+            font-size: 0.8rem; font-weight: 700; color: #fff;
+            overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 1; text-align: left;
+        }
+        .icon-btn-sm {
+            width: 32px; height: 32px; border-radius: 9px; border: 1px solid var(--border);
+            background: rgba(255, 255, 255, 0.05); color: var(--text-muted);
+            display: inline-flex; align-items: center; justify-content: center;
+            cursor: pointer; flex-shrink: 0; font-size: 0.78rem; transition: 0.18s;
+        }
+        .icon-btn-sm:active { transform: scale(0.92); }
+        .icon-btn-sm.danger { background: var(--danger-dim); border-color: rgba(255, 77, 106, 0.28); color: var(--danger); }
+        .icon-btn-sm.cyan { background: var(--cyan-dim); border-color: var(--cyan-border); color: var(--cyan); }
+
+        /* --- STICKY HEADER --- */
+        .page-header {
+            position: sticky; top: 0; z-index: 60;
+            padding: 20px 18px 13px;
+            background: rgba(8, 10, 17, 0.84);
+            backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px);
+            border-bottom: 1px solid var(--border);
+        }
+        .header-top { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 7px; }
+        .brand-row { display: flex; align-items: center; gap: 8px; min-width: 0; }
+        .brand-name { font-size: 1.28rem; font-weight: 900; letter-spacing: -0.4px; text-transform: uppercase; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .credit-pill {
+            background: var(--purple-dim); border: 1px solid var(--purple-border); color: #DDD6FE;
+            font-size: 0.56rem; font-weight: 800; padding: 4px 9px; border-radius: 9px;
+            letter-spacing: 0.7px; text-transform: uppercase; flex-shrink: 0;
+        }
+        .live-badge {
+            display: inline-flex; align-items: center; gap: 6px; padding: 5px 11px; border-radius: 20px;
+            background: var(--success-dim); border: 1px solid rgba(34, 197, 94, 0.35);
+            color: var(--success); font-size: 0.6rem; font-weight: 800; letter-spacing: 0.9px; flex-shrink: 0;
+        }
+        .live-badge.offline { background: var(--warning-dim); border-color: rgba(245, 158, 11, 0.35); color: var(--warning); }
+        .live-dot { width: 6px; height: 6px; border-radius: 50%; background: currentColor; box-shadow: 0 0 8px currentColor; }
+
+        .header-sub { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+        .sync-info { display: flex; align-items: center; gap: 8px; font-size: 0.66rem; font-weight: 800; color: var(--cyan); letter-spacing: 0.8px; text-transform: uppercase; }
+        .logout-btn {
+            background: var(--danger-dim); border: 1px solid rgba(255, 77, 106, 0.35); color: var(--danger);
+            padding: 4px 11px; border-radius: 10px; font-size: 0.62rem; font-weight: 800;
+            letter-spacing: 0.6px; cursor: pointer; display: inline-flex; align-items: center; gap: 5px;
+        }
+        .logout-btn:active { transform: scale(0.95); }
+
+        /* --- VIEWS --- */
+        .view { display: none; }
+        .view.active { display: block; animation: fadeUp 0.22s ease; }
+        @keyframes fadeUp { from { opacity: 0; transform: translateY(7px); } to { opacity: 1; transform: translateY(0); } }
+
+        /* --- STATS GRID --- */
+        .stats-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; padding: 14px 18px 10px; }
+        .stat-card {
+            background: var(--bg-glass); backdrop-filter: blur(14px);
+            border: 1px solid var(--border); border-radius: 14px;
+            padding: 11px 4px; text-align: center; cursor: pointer; transition: 0.18s;
+        }
+        .stat-card:active { transform: scale(0.95); }
+        .stat-card.c-all { border-color: var(--purple-border); }
+        .stat-card.c-act { border-color: rgba(34, 197, 94, 0.38); }
+        .stat-card.c-unu { border-color: var(--cyan-border); }
+        .stat-card.c-exp { border-color: rgba(245, 158, 11, 0.38); }
+        .stat-card i { font-size: 0.9rem; margin-bottom: 5px; }
+        .stat-card.c-all i { color: #C4B5FD; }
+        .stat-card.c-act i { color: var(--success); }
+        .stat-card.c-unu i { color: var(--cyan); }
+        .stat-card.c-exp i { color: var(--warning); }
+        .stat-num { font-size: 1.25rem; font-weight: 900; font-family: 'JetBrains Mono', monospace; line-height: 1.05; margin-bottom: 2px; }
+        .stat-lbl { font-size: 0.5rem; font-weight: 800; color: var(--text-muted); letter-spacing: 0.5px; text-transform: uppercase; }
+
+        /* --- SEARCH & ADD --- */
+        .toolbar { display: flex; gap: 9px; padding: 4px 18px 11px; align-items: center; }
+        .search-wrap { position: relative; flex: 1; }
+        .search-wrap i { position: absolute; left: 15px; top: 50%; transform: translateY(-50%); color: var(--cyan); font-size: 0.88rem; }
+        .search-input {
+            width: 100%; background: var(--bg-glass); border: 1px solid var(--border);
+            border-radius: 15px; padding: 12px 14px 12px 39px;
+            color: #fff; font-size: 0.84rem; font-weight: 600; outline: none; transition: 0.2s;
+        }
+        .search-input:focus { border-color: var(--cyan); }
+        .fab-btn {
+            width: 44px; height: 44px; border-radius: 14px; border: none;
+            background: var(--grad); color: #06070C; font-size: 1.15rem;
+            display: flex; align-items: center; justify-content: center;
+            cursor: pointer; flex-shrink: 0; box-shadow: var(--glow); transition: 0.18s;
+        }
+        .fab-btn:active { transform: scale(0.92); }
+        .fab-btn.danger-fab { background: var(--danger); color: #fff; box-shadow: 0 0 16px rgba(255, 77, 106, 0.35); }
+
+        /* --- CHIPS & BULK --- */
+        .chips-row { display: flex; gap: 7px; overflow-x: auto; padding: 0 18px 11px; scrollbar-width: none; }
+        .chip {
+            padding: 6px 13px; border-radius: 12px; border: 1px solid var(--border);
+            background: transparent; color: var(--text-muted);
+            font-size: 0.64rem; font-weight: 800; letter-spacing: 0.7px; text-transform: uppercase;
+            white-space: nowrap; cursor: pointer; transition: 0.18s;
+        }
+        .chip.active { background: var(--cyan-dim); border-color: var(--cyan-border); color: var(--cyan); }
+
+        .bulk-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; padding: 0 18px 13px; }
+        .bulk-grid.two { grid-template-columns: repeat(2, 1fr); }
+        .bulk-btn {
+            background: var(--bg-glass); border: 1px solid var(--border); border-radius: 11px;
+            padding: 9px 7px; display: flex; align-items: center; justify-content: center; gap: 6px;
+            cursor: pointer; font-size: 0.56rem; font-weight: 800; text-transform: uppercase;
+            letter-spacing: 0.35px; line-height: 1.2; text-align: left; transition: 0.18s;
+        }
+        .bulk-btn:active { transform: scale(0.96); }
+        .bulk-btn i { font-size: 0.85rem; }
+        .bulk-btn.cyan { color: var(--cyan); border-color: var(--cyan-border); }
+        .bulk-btn.red { color: var(--danger); border-color: rgba(255, 77, 106, 0.32); }
+        .bulk-btn.amber { color: var(--warning); border-color: rgba(245, 158, 11, 0.32); }
+
+        /* --- LIST & ACCORDION CARDS --- */
+        .list-area { padding: 0 18px; display: flex; flex-direction: column; gap: 10px; }
+
+        .acc-card {
+            background: var(--bg-glass); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
+            border: 1px solid var(--border); border-radius: 16px; overflow: hidden; transition: border-color 0.2s;
+        }
+        .acc-card.expanded { border-color: var(--cyan-border); }
+        .acc-head {
+            display: flex; align-items: center; justify-content: space-between; gap: 8px;
+            padding: 13px 13px; cursor: pointer; user-select: none;
+        }
+        .acc-left { display: flex; align-items: center; gap: 9px; min-width: 0; flex: 1; }
+        .acc-chev { color: var(--text-muted); font-size: 0.72rem; transition: transform 0.25s; flex-shrink: 0; }
+        .acc-card.expanded .acc-chev { transform: rotate(180deg); color: var(--cyan); }
+        .acc-ico { color: var(--purple); font-size: 1rem; flex-shrink: 0; }
+
+        .acc-meta { display: flex; flex-direction: column; gap: 4px; min-width: 0; flex: 1; }
+        .acc-title { font-family: 'JetBrains Mono', monospace; font-size: 0.87rem; font-weight: 800; color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .acc-tags { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; font-size: 0.59rem; font-weight: 700; }
+        .tag {
+            padding: 2px 6px; border-radius: 5px; font-family: 'JetBrains Mono', monospace;
+            background: rgba(255, 255, 255, 0.045); border: 1px solid var(--border); color: var(--text-muted);
+        }
+        .tag.model { background: var(--purple-dim); border-color: var(--purple-border); color: #DDD6FE; font-family: 'Montserrat', sans-serif; }
+        .tag.warn { background: var(--danger-dim); border-color: rgba(255, 77, 106, 0.35); color: #FF8FA3; }
+
+        .acc-right { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
+        .copy-pill {
+            padding: 4px 8px; border-radius: 6px; font-size: 0.54rem; font-weight: 800;
+            background: rgba(255, 255, 255, 0.06); border: 1px solid var(--border);
+            color: var(--text-muted); cursor: pointer;
+        }
+        .copy-pill:active { background: var(--cyan); color: #06070C; }
+
+        .status-pill {
+            display: inline-flex; align-items: center; gap: 5px;
+            padding: 4px 9px; border-radius: 8px; font-size: 0.56rem; font-weight: 900;
+            letter-spacing: 0.5px; text-transform: uppercase; border: 1px solid transparent;
+        }
+        .status-pill .dot { width: 5px; height: 5px; border-radius: 50%; background: currentColor; }
+        .status-pill.active { background: var(--success-dim); border-color: rgba(34, 197, 94, 0.35); color: var(--success); }
+        .status-pill.unused { background: var(--cyan-dim); border-color: var(--cyan-border); color: var(--cyan); }
+        .status-pill.expired { background: var(--warning-dim); border-color: rgba(245, 158, 11, 0.35); color: var(--warning); }
+        .status-pill.banned { background: var(--danger-dim); border-color: rgba(255, 77, 106, 0.42); color: var(--danger); }
+
+        .acc-body { max-height: 0; overflow: hidden; transition: max-height 0.28s ease; background: rgba(0, 0, 0, 0.28); }
+        .acc-inner { padding: 13px; border-top: 1px solid rgba(255, 255, 255, 0.05); display: flex; flex-direction: column; gap: 11px; }
+
+        .info-grid {
+            display: grid; grid-template-columns: 1fr 1fr; gap: 9px;
+            background: rgba(255, 255, 255, 0.02); border: 1px solid rgba(255, 255, 255, 0.05);
+            border-radius: 11px; padding: 10px 12px;
+        }
+        .info-cell { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+        .info-cell.span2 { grid-column: span 2; }
+        .info-k { font-size: 0.54rem; font-weight: 800; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.5px; }
+        .info-v { font-family: 'JetBrains Mono', monospace; font-size: 0.76rem; font-weight: 700; color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+        .dev-box { background: rgba(0, 0, 0, 0.36); border: 1px solid rgba(255, 255, 255, 0.05); border-radius: 11px; padding: 10px 12px; }
+        .dev-box-head { display: flex; justify-content: space-between; font-size: 0.55rem; font-weight: 800; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 6px; }
+        .dev-row { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 6px 0; border-bottom: 1px solid rgba(255, 255, 255, 0.045); }
+        .dev-row:last-child { border-bottom: none; padding-bottom: 0; }
+        .dev-id { font-family: 'JetBrains Mono', monospace; font-size: 0.75rem; font-weight: 700; color: var(--cyan); cursor: pointer; word-break: break-all; }
+        .dev-mdl { background: var(--purple-dim); border: 1px solid var(--purple-border); color: #DDD6FE; font-size: 0.62rem; font-weight: 700; padding: 2px 8px; border-radius: 6px; white-space: nowrap; flex-shrink: 0; }
+
+        .action-row { display: flex; gap: 7px; }
+        .act-btn {
+            flex: 1; padding: 10px 6px; border-radius: 10px; border: 1px solid transparent;
+            font-size: 0.67rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.4px;
+            display: inline-flex; align-items: center; justify-content: center; gap: 5px; cursor: pointer; transition: 0.16s;
+        }
+        .act-btn:active { transform: scale(0.95); }
+        .act-btn.reset { background: var(--warning-dim); border-color: rgba(245, 158, 11, 0.28); color: var(--warning); }
+        .act-btn.edit { background: rgba(255, 255, 255, 0.075); border-color: var(--border); color: #fff; }
+        .act-btn.del { background: var(--danger-dim); border-color: rgba(255, 77, 106, 0.28); color: var(--danger); }
+
+        .load-more-btn {
+            width: 100%; padding: 12px; border-radius: 12px; margin-top: 8px;
+            background: var(--cyan-dim); border: 1px solid var(--cyan-border); color: var(--cyan);
+            font-size: 0.78rem; font-weight: 800; letter-spacing: 0.8px; text-transform: uppercase; cursor: pointer;
+        }
+
+        /* --- SWITCH TOGGLE --- */
+        .switch-row {
+            display: flex; justify-content: space-between; align-items: center; gap: 12px;
+            padding: 11px 13px; border-radius: 12px;
+            background: rgba(255, 255, 255, 0.03); border: 1px solid var(--border); margin-bottom: 10px;
+        }
+        .switch-row.danger { background: var(--danger-dim); border-color: rgba(255, 77, 106, 0.28); }
+        .switch-row.warn { background: var(--warning-dim); border-color: rgba(245, 158, 11, 0.28); }
+        .switch-label { font-size: 0.82rem; font-weight: 700; color: #fff; }
+        .switch-sub { display: block; font-size: 0.61rem; font-weight: 600; color: var(--text-muted); margin-top: 2px; }
+
+        .toggle { position: relative; display: inline-block; width: 44px; height: 24px; flex-shrink: 0; }
+        .toggle input { opacity: 0; width: 0; height: 0; }
+        .slider {
+            position: absolute; inset: 0; border-radius: 24px; cursor: pointer;
+            background: rgba(255, 255, 255, 0.14); border: 1px solid var(--border); transition: 0.22s;
+        }
+        .slider::before {
+            content: ""; position: absolute; width: 18px; height: 18px; left: 2px; top: 2px;
+            border-radius: 50%; background: #fff; transition: 0.22s;
+        }
+        .toggle input:checked + .slider { background: var(--cyan); border-color: var(--cyan); box-shadow: 0 0 10px rgba(0, 229, 255, 0.45); }
+        .toggle input:checked + .slider::before { transform: translateX(20px); background: #06070C; }
+        .toggle.danger input:checked + .slider { background: var(--danger); border-color: var(--danger); box-shadow: 0 0 10px rgba(255, 77, 106, 0.45); }
+        .toggle.danger input:checked + .slider::before { background: #fff; }
+
+        /* --- SETTINGS SECTION CARDS --- */
+        .section-head {
+            display: flex; align-items: center; gap: 8px;
+            font-size: 0.78rem; font-weight: 800; letter-spacing: 0.9px; text-transform: uppercase;
+            margin-bottom: 13px; color: var(--cyan);
+        }
+        .section-head.purple { color: #C4B5FD; }
+        .section-head.amber { color: var(--warning); }
+
+        .settings-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 9px; margin-top: 10px; }
+
+        /* --- BOTTOM NAV --- */
+        .bottom-nav {
+            position: fixed; bottom: 0; left: 0; width: 100%;
+            height: calc(var(--nav-height) + env(safe-area-inset-bottom));
+            padding-bottom: env(safe-area-inset-bottom);
+            background: rgba(9, 11, 19, 0.88); backdrop-filter: blur(22px); -webkit-backdrop-filter: blur(22px);
+            border-top: 1px solid var(--border);
+            display: flex; justify-content: space-around; align-items: center; z-index: 500;
+        }
+        .nav-item {
+            flex: 1; height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center;
+            gap: 4px; color: var(--text-muted); font-size: 0.58rem; font-weight: 800;
+            letter-spacing: 0.8px; text-transform: uppercase; cursor: pointer; transition: 0.2s;
+        }
+        .nav-pill {
+            width: 44px; height: 28px; border-radius: 14px;
+            display: flex; align-items: center; justify-content: center; font-size: 1.05rem; transition: 0.2s;
+        }
+        .nav-item.active .nav-pill { background: var(--cyan-dim); color: var(--cyan); }
+        .nav-item.active span { color: var(--cyan); }
+
+        /* --- MODALS --- */
+        .modal-overlay {
+            position: fixed; inset: 0; z-index: 2000;
+            background: rgba(0, 0, 0, 0.78); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+            display: flex; justify-content: center; align-items: flex-end;
+            opacity: 0; visibility: hidden; pointer-events: none; transition: 0.25s ease;
+        }
+        .modal-overlay.center { align-items: center; padding: 20px; }
+        .modal-overlay.active { opacity: 1; visibility: visible; pointer-events: auto; }
+        .modal-card {
+            width: 100%; max-width: 600px; max-height: 90vh; overflow-y: auto;
+            background: #101320; border-top: 1px solid var(--cyan-border);
+            border-radius: 24px 24px 0 0; padding: 20px 20px 34px;
+            transform: translateY(100%); transition: transform 0.3s cubic-bezier(0.175, 0.885, 0.32, 1);
+            box-shadow: 0 -10px 40px rgba(0, 229, 255, 0.12);
+        }
+        .modal-overlay.center .modal-card {
+            max-width: 380px; border-radius: 22px; border: 1px solid var(--border-hover);
+            padding: 24px; text-align: center; transform: scale(0.92);
+        }
+        .modal-overlay.active .modal-card { transform: translateY(0) scale(1); }
+        .modal-handle { width: 40px; height: 4px; border-radius: 2px; background: rgba(255, 255, 255, 0.22); margin: -6px auto 16px; }
+        .modal-title { font-size: 1.12rem; font-weight: 900; text-align: center; text-transform: uppercase; letter-spacing: 0.6px; margin-bottom: 16px; }
+        .modal-actions { display: flex; gap: 10px; margin-top: 18px; }
+        .btn-cancel {
+            flex: 1; padding: 13px; border-radius: 12px; background: rgba(255, 255, 255, 0.06);
+            border: 1px solid var(--border); color: #fff; font-weight: 800; font-size: 0.84rem;
+            text-transform: uppercase; letter-spacing: 0.7px; cursor: pointer;
+        }
+        .btn-confirm {
+            flex: 1.6; padding: 13px; border-radius: 12px; border: none;
+            background: var(--grad); color: #06070C; font-weight: 900; font-size: 0.84rem;
+            text-transform: uppercase; letter-spacing: 0.7px; cursor: pointer; box-shadow: var(--glow);
+        }
+        .btn-confirm.danger { background: var(--danger); color: #fff; box-shadow: 0 0 16px rgba(255, 77, 106, 0.35); }
+
+        .sq-btn {
+            width: 44px; height: 44px; border-radius: 12px;
+            background: var(--bg-input); border: 1px solid var(--border); color: var(--cyan);
+            display: flex; align-items: center; justify-content: center; cursor: pointer; flex-shrink: 0; font-size: 1rem;
+        }
+        .sq-btn:active { transform: scale(0.93); }
+
+        .quick-row { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 7px; }
+        .q-chip {
+            flex: 1; min-width: 52px; padding: 7px 6px; border-radius: 8px; text-align: center;
+            background: var(--purple-dim); border: 1px solid var(--purple-border); color: #DDD6FE;
+            font-size: 0.65rem; font-weight: 800; cursor: pointer;
+        }
+        .q-chip:active { background: var(--purple); color: #fff; }
+        .q-chip.clear { background: rgba(255, 255, 255, 0.05); border-color: var(--border); color: var(--text-muted); }
+
+        .prebind-box {
+            margin-top: 12px; padding: 12px; border-radius: 14px;
+            background: rgba(0, 229, 255, 0.045); border: 1px dashed var(--cyan-border);
+        }
+        .prebind-title {
+            font-size: 0.62rem; font-weight: 800; color: var(--cyan); text-transform: uppercase;
+            letter-spacing: 0.8px; margin-bottom: 9px; display: flex; align-items: center; gap: 6px;
+        }
+
+        .empty-state {
+            text-align: center; padding: 42px 20px; color: var(--text-muted);
+            font-size: 0.82rem; font-weight: 800; letter-spacing: 1px; text-transform: uppercase;
+        }
+        .credit-footer {
+            text-align: center; padding: 22px 0 6px;
+            font-size: 0.66rem; font-weight: 800; letter-spacing: 2px;
+            text-transform: uppercase; color: rgba(255, 255, 255, 0.3);
+        }
+        .credit-footer span {
+            background: var(--grad); -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+        }
+
+        .edit-dev-row { display: flex; gap: 6px; align-items: center; }
+        .edit-dev-row input {
+            height: 40px; padding: 0 11px; border-radius: 10px;
+            background: var(--bg-input); border: 1px solid var(--border); color: #fff; font-size: 0.78rem; font-weight: 600; outline: none;
+        }
+        .edit-dev-row input.edit-dev-id { flex: 1.3; font-family: 'JetBrains Mono', monospace; color: var(--cyan); }
+        .edit-dev-row input.edit-dev-model { flex: 1; color: #DDD6FE; }
+    </style>
+</head>
+<body>
+    <div class="ambient-bg">
+        <div class="orb orb-1"></div>
+        <div class="orb orb-2"></div>
+    </div>
+
+    <div id="toast"><i id="toast-ico" class="fas fa-check-circle"></i> <span id="toast-msg"></span></div>
+
+    <!-- LOGIN SCREEN -->
+    <div id="login-screen">
+        <div class="login-wrap">
+            <div class="login-logo"><i class="fas fa-shield-halved"></i></div>
+            <div class="login-title">Admin Panel</div>
+            <div class="login-credit">By DPMods</div>
+
+            <div class="glass-card login-card">
+                <div class="input-group">
+                    <label>Firebase Database URL</label>
+                    <input type="text" id="auth-url" class="mono" placeholder="https://your-db-default-rtdb.firebaseio.com" autocomplete="off" spellcheck="false">
+                </div>
+                <div class="input-group">
+                    <label>Database Secret / Token (Optional if Public)</label>
+                    <input type="password" id="auth-secret" placeholder="Paste secret token or leave empty" autocomplete="off">
+                </div>
+                <div class="login-error" id="login-error"></div>
+                <button class="btn-primary" id="login-btn" onclick="login()">
+                    <i class="fas fa-plug"></i> Connect Database
+                </button>
+                <button class="btn-ghost" id="force-btn" style="display:none; margin-top:10px; border-color:rgba(34,197,94,0.4); color:var(--success);" onclick="forceOpen()">
+                    <i class="fas fa-unlock"></i> Force Open &amp; Push JSON
+                </button>
+            </div>
+
+            <div id="saved-wrap" style="width:100%; display:none;">
+                <div class="saved-list-head">
+                    <span>Saved Connections</span>
+                    <span style="color:var(--danger); cursor:pointer;" onclick="clearHistory()">Clear</span>
+                </div>
+                <div id="saved-list"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- MAIN APP -->
+    <div class="app-container" id="main-app" style="display:none;">
+        <header class="page-header">
+            <div class="header-top">
+                <div class="brand-row">
+                    <span class="brand-name" id="hdr-title">Admin Panel</span>
+                    <span class="credit-pill">By DPMods</span>
+                </div>
+                <div class="live-badge" id="conn-badge">
+                    <span class="live-dot"></span>
+                    <span id="conn-text">LIVE</span>
+                </div>
+            </div>
+            <div class="header-sub">
+                <div class="sync-info">
+                    <span>Firebase Realtime Sync</span>
+                    <i class="fas fa-sync-alt" id="reload-ico" style="color:#fff; cursor:pointer; font-size:0.78rem;" onclick="refreshDatabase()" title="Refresh"></i>
+                </div>
+                <button class="logout-btn" onclick="logout()"><i class="fas fa-power-off"></i> Exit</button>
+            </div>
+        </header>
+
+        <!-- KEYS VIEW -->
+        <section id="view-keys" class="view active">
+            <div class="stats-grid">
+                <div class="stat-card c-all" onclick="quickFilter('all')">
+                    <i class="fas fa-key"></i>
+                    <div class="stat-num" id="st-total">0</div>
+                    <div class="stat-lbl">Total</div>
+                </div>
+                <div class="stat-card c-act" onclick="quickFilter('active')">
+                    <i class="fas fa-bolt"></i>
+                    <div class="stat-num" id="st-active">0</div>
+                    <div class="stat-lbl">Active</div>
+                </div>
+                <div class="stat-card c-unu" onclick="quickFilter('unused')">
+                    <i class="fas fa-box-open"></i>
+                    <div class="stat-num" id="st-unused">0</div>
+                    <div class="stat-lbl">Unused</div>
+                </div>
+                <div class="stat-card c-exp" onclick="quickFilter('expired')">
+                    <i class="fas fa-hourglass-end"></i>
+                    <div class="stat-num" id="st-expired">0</div>
+                    <div class="stat-lbl">Expired</div>
+                </div>
+            </div>
+
+            <div class="toolbar">
+                <div class="search-wrap">
+                    <i class="fas fa-search"></i>
+                    <input type="text" class="search-input" id="search-keys" placeholder="Search key, HWID, model or expiry..." oninput="debouncedRenderKeys()">
+                </div>
+                <button class="fab-btn" onclick="openAddKeyModal()" title="Generate Key"><i class="fas fa-plus"></i></button>
+            </div>
+
+            <div class="chips-row" id="key-filters">
+                <button class="chip active" data-filter="all">All</button>
+                <button class="chip" data-filter="active">Active</button>
+                <button class="chip" data-filter="unused">Unused</button>
+                <button class="chip" data-filter="expired">Expired</button>
+                <button class="chip" data-filter="banned">Banned</button>
+            </div>
+
+            <div class="bulk-grid">
+                <button class="bulk-btn cyan" onclick="bulkDeleteUnused()"><i class="fas fa-trash-alt"></i><span>Delete<br>Unused</span></button>
+                <button class="bulk-btn red" onclick="bulkDeleteExpired()"><i class="fas fa-calendar-xmark"></i><span>Delete<br>Expired</span></button>
+                <button class="bulk-btn amber" onclick="bulkResetAllKeys()"><i class="fas fa-rotate-left"></i><span>Reset /<br>Unbind All</span></button>
+            </div>
+
+            <div class="list-area" id="keys-list"></div>
+            <div style="padding: 0 18px;" id="keys-more"></div>
+        </section>
+
+        <!-- DEMOS VIEW -->
+        <section id="view-demos" class="view">
+            <div class="toolbar" style="padding-top:14px;">
+                <div class="search-wrap">
+                    <i class="fas fa-search"></i>
+                    <input type="text" class="search-input" id="search-demos" placeholder="Search demo HWID..." oninput="renderDemos()">
+                </div>
+                <button class="fab-btn" onclick="openAddDemoModal()" title="Add Demo"><i class="fas fa-plus"></i></button>
+            </div>
+            <div class="bulk-grid two">
+                <button class="bulk-btn amber" onclick="bulkDeleteExpiredDemos()"><i class="fas fa-clock-rotate-left"></i><span>Delete<br>Expired Demos</span></button>
+                <button class="bulk-btn red" onclick="bulkClearDemos()"><i class="fas fa-broom"></i><span>Clear All<br>Demos</span></button>
+            </div>
+            <div class="list-area" id="demos-list"></div>
+        </section>
+
+        <!-- BAN LIST VIEW -->
+        <section id="view-bans" class="view">
+            <div class="toolbar" style="padding-top:14px;">
+                <div class="search-wrap">
+                    <i class="fas fa-search"></i>
+                    <input type="text" class="search-input" id="search-bans" placeholder="Search banned HWID or reason..." oninput="renderBans()">
+                </div>
+                <button class="fab-btn danger-fab" onclick="openBanModal()" title="Ban HWID"><i class="fas fa-ban"></i></button>
+            </div>
+            <div class="list-area" id="bans-list"></div>
+        </section>
+
+        <!-- SETTINGS VIEW (NO PREVIEW) -->
+        <section id="view-settings" class="view">
+            <div class="list-area" style="padding-top:14px; gap:14px;">
+
+                <div class="glass-card">
+                    <div class="section-head"><i class="fas fa-sliders"></i> App_Status Settings</div>
+
+                    <div class="input-row">
+                        <div class="input-group">
+                            <label>Title</label>
+                            <input type="text" id="cfg-title" placeholder="Enter Key.u">
+                        </div>
+                        <div class="input-group">
+                            <label>Timezone</label>
+                            <input type="text" id="cfg-tz" class="mono" placeholder="Asia/Kolkata">
+                        </div>
+                    </div>
+
+                    <div class="input-group">
+                        <label>Subtitle</label>
+                        <input type="text" id="cfg-subtitle" placeholder="No Refund Policy">
+                    </div>
+
+                    <div class="input-group">
+                        <label>Input_Hint</label>
+                        <input type="text" id="cfg-hint" placeholder="(optional — currently empty)">
+                    </div>
+
+                    <div class="input-row">
+                        <div class="input-group">
+                            <label>Confirm_Button_Text</label>
+                            <input type="text" id="cfg-confirm-txt" placeholder="Confirm">
+                        </div>
+                        <div class="input-group">
+                            <label>Demo_Button_Text</label>
+                            <input type="text" id="cfg-demo-txt" placeholder="Demo">
+                        </div>
+                    </div>
+
+                    <div class="input-row">
+                        <div class="input-group">
+                            <label>Demo_Mode</label>
+                            <select id="cfg-demo-mode">
+                                <option value="TRIAL">TRIAL</option>
+                                <option value="LINK">LINK</option>
+                                <option value="OFF">OFF</option>
+                            </select>
+                        </div>
+                        <div class="input-group">
+                            <label>Demo_Minutes</label>
+                            <input type="number" id="cfg-demo-min" class="mono" min="0" placeholder="5">
+                        </div>
+                    </div>
+
+                    <div class="input-group">
+                        <label>Demo_Link</label>
+                        <input type="text" id="cfg-demo-link" class="mono" placeholder="https://t.me/dp_mods">
+                    </div>
+
+                    <div class="input-group">
+                        <label>Admin_Link</label>
+                        <input type="text" id="cfg-admin-link" class="mono" placeholder="https://t.me/dp_mods">
+                    </div>
+
+                    <div class="switch-row danger">
+                        <div>
+                            <span class="switch-label">Emergency_Mode</span>
+                            <span class="switch-sub">Show maintenance alert and block access</span>
+                        </div>
+                        <label class="toggle danger">
+                            <input type="checkbox" id="cfg-emg-mode">
+                            <span class="slider"></span>
+                        </label>
+                    </div>
+
+                    <div class="input-group" style="margin-bottom:0;">
+                        <label>Emergency_Msg</label>
+                        <textarea id="cfg-emg-msg" rows="2" placeholder="Server is currently under maintenance. Please try again later."></textarea>
+                    </div>
+                </div>
+
+                <div class="glass-card">
+                    <div class="section-head amber"><i class="fas fa-cloud-arrow-down"></i> Update Settings</div>
+
+                    <div class="switch-row">
+                        <div>
+                            <span class="switch-label">Enabled</span>
+                            <span class="switch-sub">Turn app update prompt on or off</span>
+                        </div>
+                        <label class="toggle">
+                            <input type="checkbox" id="upd-enabled">
+                            <span class="slider"></span>
+                        </label>
+                    </div>
+
+                    <div class="switch-row warn">
+                        <div>
+                            <span class="switch-label">Force_Update</span>
+                            <span class="switch-sub">Prevent dismissing update dialog</span>
+                        </div>
+                        <label class="toggle">
+                            <input type="checkbox" id="upd-force">
+                            <span class="slider"></span>
+                        </label>
+                    </div>
+
+                    <div class="input-row">
+                        <div class="input-group">
+                            <label>Latest_Version</label>
+                            <input type="text" id="upd-version" class="mono" placeholder="1.1">
+                        </div>
+                        <div class="input-group">
+                            <label>Button_Text</label>
+                            <input type="text" id="upd-btn" placeholder="Update">
+                        </div>
+                    </div>
+
+                    <div class="input-group">
+                        <label>Title</label>
+                        <input type="text" id="upd-title" placeholder="Update Available">
+                    </div>
+
+                    <div class="input-group">
+                        <label>Message</label>
+                        <textarea id="upd-msg" rows="2" placeholder="A newer version is ready. Please update to continue."></textarea>
+                    </div>
+
+                    <div class="input-group" style="margin-bottom:0;">
+                        <label>Update_Url</label>
+                        <input type="text" id="upd-url" class="mono" placeholder="https://t.me/dp_mods">
+                    </div>
+                </div>
+
+                <button class="btn-primary" id="save-settings-btn" onclick="saveSettings()">
+                    <i class="fas fa-cloud-arrow-up"></i> Save App_Status &amp; Update
+                </button>
+
+                <div class="settings-actions">
+                    <button class="btn-ghost" onclick="copyFullJson()"><i class="fas fa-copy"></i> Copy Raw JSON</button>
+                    <button class="btn-ghost" onclick="downloadJsonBackup()"><i class="fas fa-download"></i> Export .json</button>
+                </div>
+            </div>
+        </section>
+
+        <footer class="credit-footer">Admin Panel <span>By DPMods</span></footer>
+    </div>
+
+    <!-- BOTTOM NAV -->
+    <nav class="bottom-nav" id="bottom-nav" style="display:none;">
+        <div class="nav-item active" data-view="keys">
+            <div class="nav-pill"><i class="fas fa-key"></i></div>
+            <span>Keys</span>
+        </div>
+        <div class="nav-item" data-view="demos">
+            <div class="nav-pill"><i class="fas fa-stopwatch"></i></div>
+            <span>Demos</span>
+        </div>
+        <div class="nav-item" data-view="bans">
+            <div class="nav-pill"><i class="fas fa-ban"></i></div>
+            <span>Ban List</span>
+        </div>
+        <div class="nav-item" data-view="settings">
+            <div class="nav-pill"><i class="fas fa-sliders"></i></div>
+            <span>Settings</span>
+        </div>
+    </nav>
+
+    <!-- MODAL: ADD KEY -->
+    <div class="modal-overlay" id="modal-add-key">
+        <div class="modal-card">
+            <div class="modal-handle"></div>
+            <div class="modal-title">Generate Key</div>
+
+            <div class="switch-row">
+                <div>
+                    <span class="switch-label">Generate Bulk Keys</span>
+                    <span class="switch-sub">Create multiple unused keys at once</span>
+                </div>
+                <label class="toggle">
+                    <input type="checkbox" id="add-bulk" onchange="toggleBulkFields(this.checked)">
+                    <span class="slider"></span>
+                </label>
+            </div>
+
+            <div class="input-group" id="add-single-wrap">
+                <label>Key ID</label>
+                <div style="display:flex; gap:8px;">
+                    <input type="text" id="add-key-id" class="mono" placeholder="SF-30D-XXXXX" style="height:44px;">
+                    <button type="button" class="sq-btn" onclick="randomizeAddKey()" title="Random Key"><i class="fas fa-dice"></i></button>
+                </div>
+            </div>
+
+            <div class="input-group" id="add-bulk-wrap" style="display:none;">
+                <label>Quantity (2–100)</label>
+                <input type="number" id="add-bulk-qty" class="mono" value="10" min="2" max="100">
+            </div>
+
+            <div class="input-row">
+                <div class="input-group">
+                    <label>DurationDays</label>
+                    <input type="number" id="add-days" class="mono" value="30" min="1">
+                </div>
+                <div class="input-group">
+                    <label>DeviceLimit</label>
+                    <input type="number" id="add-limit" class="mono" value="1" min="1">
+                </div>
+            </div>
+
+            <div class="quick-row" style="margin-bottom:13px;">
+                <button type="button" class="q-chip" onclick="setAddDays(1)">1d</button>
+                <button type="button" class="q-chip" onclick="setAddDays(7)">7d</button>
+                <button type="button" class="q-chip" onclick="setAddDays(30)">30d</button>
+                <button type="button" class="q-chip" onclick="setAddDays(90)">90d</button>
+                <button type="button" class="q-chip" onclick="setAddDays(365)">1y</button>
+            </div>
+
+            <div class="input-group">
+                <label>Expiry_Date (Optional • YYYY-MM-DD HH:mm:ss)</label>
+                <input type="text" id="add-expiry-str" class="mono" placeholder="Leave blank for FirstLoginTime countdown" oninput="syncPickerFromStr('add-expiry-str', 'add-expiry-picker')">
+                <input type="datetime-local" id="add-expiry-picker" step="1" class="mono" style="margin-top:7px; font-size:0.78rem;" onchange="syncStrFromPicker('add-expiry-picker', 'add-expiry-str')">
+                <div class="quick-row">
+                    <button type="button" class="q-chip" onclick="setExpiryOffset('add-expiry-str', 'add-expiry-picker', 7)">+7d</button>
+                    <button type="button" class="q-chip" onclick="setExpiryOffset('add-expiry-str', 'add-expiry-picker', 30)">+30d</button>
+                    <button type="button" class="q-chip" onclick="setExpiryOffset('add-expiry-str', 'add-expiry-picker', 180)">+180d</button>
+                    <button type="button" class="q-chip" onclick="setExpiryOffset('add-expiry-str', 'add-expiry-picker', 365)">+1y</button>
+                    <button type="button" class="q-chip clear" onclick="clearExpiry('add-expiry-str', 'add-expiry-picker')">Clear</button>
+                </div>
+            </div>
+
+            <div class="prebind-box" id="add-prebind-wrap">
+                <div class="prebind-title"><i class="fas fa-microchip"></i> Pre-Bind Device (Optional)</div>
+                <div class="input-row">
+                    <div class="input-group" style="margin-bottom:8px;">
+                        <label>DeviceID (HWID)</label>
+                        <input type="text" id="add-dev-id" class="mono" placeholder="df9e896b63b796da" style="height:40px; font-size:0.8rem;">
+                    </div>
+                    <div class="input-group" style="margin-bottom:8px;">
+                        <label>Model</label>
+                        <input type="text" id="add-dev-model" placeholder="CPH2723" style="height:40px; font-size:0.8rem;">
+                    </div>
+                </div>
+                <div class="switch-row" style="margin-bottom:0; padding:9px 12px;">
+                    <span class="switch-label" style="font-size:0.74rem;">Start FirstLoginTime now when device is added</span>
+                    <label class="toggle">
+                        <input type="checkbox" id="add-start-now" checked>
+                        <span class="slider"></span>
+                    </label>
+                </div>
+            </div>
+
+            <div class="modal-actions">
+                <button type="button" class="btn-cancel" onclick="closeModals()">Cancel</button>
+                <button type="button" class="btn-confirm" onclick="saveNewKey()">Generate</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL: EDIT KEY -->
+    <div class="modal-overlay" id="modal-edit-key">
+        <div class="modal-card">
+            <div class="modal-handle"></div>
+            <div class="modal-title" style="color:var(--cyan);">Manage Key</div>
+
+            <div class="input-group">
+                <label>Key ID</label>
+                <input type="text" id="edit-key-id" class="mono" readonly style="opacity:0.65;">
+            </div>
+
+            <div class="switch-row danger">
+                <span class="switch-label">Banned</span>
+                <label class="toggle danger">
+                    <input type="checkbox" id="edit-banned">
+                    <span class="slider"></span>
+                </label>
+            </div>
+
+            <div class="input-row">
+                <div class="input-group">
+                    <label>DurationDays</label>
+                    <input type="number" id="edit-days" class="mono" min="1">
+                </div>
+                <div class="input-group">
+                    <label>DeviceLimit</label>
+                    <input type="number" id="edit-limit" class="mono" min="1">
+                </div>
+            </div>
+
+            <div class="input-group">
+                <label>Expiry_Date (YYYY-MM-DD HH:mm:ss • blank = none)</label>
+                <input type="text" id="edit-expiry-str" class="mono" placeholder="2027-06-30 23:59:59" oninput="syncPickerFromStr('edit-expiry-str', 'edit-expiry-picker')">
+                <input type="datetime-local" id="edit-expiry-picker" step="1" class="mono" style="margin-top:7px; font-size:0.78rem;" onchange="syncStrFromPicker('edit-expiry-picker', 'edit-expiry-str')">
+                <div class="quick-row">
+                    <button type="button" class="q-chip" onclick="setExpiryOffset('edit-expiry-str', 'edit-expiry-picker', 7)">+7d</button>
+                    <button type="button" class="q-chip" onclick="setExpiryOffset('edit-expiry-str', 'edit-expiry-picker', 30)">+30d</button>
+                    <button type="button" class="q-chip" onclick="setExpiryOffset('edit-expiry-str', 'edit-expiry-picker', 365)">+1y</button>
+                    <button type="button" class="q-chip clear" onclick="clearExpiry('edit-expiry-str', 'edit-expiry-picker')">Clear</button>
+                </div>
+            </div>
+
+            <div class="input-group">
+                <label>FirstLoginTime (Unix seconds • 0 = unused)</label>
+                <input type="number" id="edit-first-login" class="mono" min="0" oninput="updateFirstLoginPreview()">
+                <div id="edit-first-login-txt" style="font-size:0.65rem; font-weight:700; color:var(--cyan); margin:5px 2px 0;"></div>
+                <div class="quick-row">
+                    <button type="button" class="q-chip clear" onclick="setEditFirstLogin(0)">Reset (0)</button>
+                    <button type="button" class="q-chip" onclick="setEditFirstLogin(Math.floor(Date.now()/1000))">Set Now</button>
+                </div>
+            </div>
+
+            <div class="input-group" style="margin-top:6px;">
+                <label>Devices (DeviceID &amp; Model)</label>
+                <div id="edit-dev-list" style="display:flex; flex-direction:column; gap:8px;"></div>
+                <button type="button" class="btn-ghost" style="margin-top:9px; border-style:dashed; border-color:var(--cyan-border); color:var(--cyan);" onclick="addEditDeviceRow()">
+                    <i class="fas fa-plus"></i> Add Device
+                </button>
+            </div>
+
+            <div class="modal-actions">
+                <button type="button" class="btn-cancel" onclick="closeModals()">Cancel</button>
+                <button type="button" class="btn-confirm" onclick="saveEditedKey()">Update Key</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL: ADD DEMO -->
+    <div class="modal-overlay" id="modal-demo">
+        <div class="modal-card">
+            <div class="modal-handle"></div>
+            <div class="modal-title" style="color:var(--cyan);">Add Demo HWID</div>
+
+            <div class="input-group">
+                <label>Device HWID</label>
+                <input type="text" id="demo-hwid" class="mono" placeholder="sample_demo_hwid">
+            </div>
+            <div class="input-row">
+                <div class="input-group">
+                    <label>StartTime (Unix Sec)</label>
+                    <input type="number" id="demo-start" class="mono" value="0" min="0">
+                </div>
+                <div class="input-group">
+                    <label>EndTime (Unix Sec)</label>
+                    <input type="number" id="demo-end" class="mono" value="0" min="0">
+                </div>
+            </div>
+            <div class="quick-row">
+                <button type="button" class="q-chip clear" onclick="setDemoPreset(0)">0 / 0 (Fresh)</button>
+                <button type="button" class="q-chip" onclick="setDemoPreset(getConfiguredDemoMins())">Start Now</button>
+                <button type="button" class="q-chip" onclick="setDemoPreset(60)">+60m</button>
+            </div>
+
+            <div class="modal-actions">
+                <button type="button" class="btn-cancel" onclick="closeModals()">Cancel</button>
+                <button type="button" class="btn-confirm" onclick="saveDemo()">Save Demo</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL: ADD / EDIT BAN -->
+    <div class="modal-overlay" id="modal-ban">
+        <div class="modal-card">
+            <div class="modal-handle"></div>
+            <div class="modal-title" id="ban-modal-title" style="color:var(--danger);">Ban Device HWID</div>
+
+            <div class="input-group">
+                <label>Device HWID</label>
+                <input type="text" id="ban-hwid" class="mono" placeholder="df9e896b63b796da">
+            </div>
+            <div class="input-group">
+                <label>Reason</label>
+                <textarea id="ban-reason" rows="2" placeholder="This device has been suspended by admin."></textarea>
+            </div>
+            <div class="switch-row danger" style="margin-bottom:0;">
+                <span class="switch-label">Banned (Active Suspension)</span>
+                <label class="toggle danger">
+                    <input type="checkbox" id="ban-active" checked>
+                    <span class="slider"></span>
+                </label>
+            </div>
+
+            <div class="modal-actions">
+                <button type="button" class="btn-cancel" onclick="closeModals()">Cancel</button>
+                <button type="button" class="btn-confirm danger" onclick="saveBan()">Save Ban</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL: CONFIRM -->
+    <div class="modal-overlay center" id="modal-confirm">
+        <div class="modal-card">
+            <div style="width:50px; height:50px; border-radius:16px; background:var(--danger-dim); color:var(--danger); display:flex; align-items:center; justify-content:center; font-size:1.3rem; margin:0 auto 12px;">
+                <i class="fas fa-triangle-exclamation"></i>
+            </div>
+            <div class="modal-title" id="confirm-title" style="margin-bottom:6px;">Confirm</div>
+            <p id="confirm-msg" style="font-size:0.8rem; color:var(--text-muted); font-weight:600; line-height:1.45; word-break:break-word;"></p>
+            <div class="modal-actions">
+                <button type="button" class="btn-cancel" onclick="closeConfirm()">Cancel</button>
+                <button type="button" class="btn-confirm danger" id="confirm-yes">Confirm</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        /* --- DEFAULT JSON SCHEMA --- */
+        const DEFAULT_DB = {
+            App_Status: {
+                Admin_Link: "https://t.me/dp_mods",
+                Confirm_Button_Text: "Confirm",
+                Demo_Button_Text: "Demo",
+                Demo_Link: "https://t.me/dp_mods",
+                Demo_Minutes: 5,
+                Demo_Mode: "TRIAL",
+                Emergency_Mode: false,
+                Emergency_Msg: "Server is currently under maintenance. Please try again later.",
+                Input_Hint: "",
+                Subtitle: "No Refund Policy",
+                Timezone: "Asia/Kolkata",
+                Title: "Enter Key.u"
+            },
+            Ban_List: {
+                sample_banned_hwid: {
+                    Banned: false,
+                    Reason: "This device has been suspended by admin."
+                }
+            },
+            Demos: {
+                sample_demo_hwid: {
+                    EndTime: 0,
+                    StartTime: 0
+                }
+            },
+            Keys: {
+                "SF-30D-PRO": {
+                    Banned: false,
+                    DeviceLimit: 2,
+                    DurationDays: 30,
+                    Expiry_Date: "2027-06-30 23:59:59",
+                    FirstLoginTime: 0
+                },
+                "SF-7D-DEMO": {
+                    Banned: false,
+                    DeviceLimit: 1,
+                    Devices: {
+                        "df9e896b63b796da": {
+                            DeviceID: "df9e896b63b796da",
+                            Model: "CPH2723"
+                        }
+                    },
+                    DurationDays: 7,
+                    Expiry_Date: "",
+                    FirstLoginTime: 1797520602
+                }
+            },
+            Update: {
+                Button_Text: "Update",
+                Enabled: false,
+                Force_Update: false,
+                Latest_Version: "1.1",
+                Message: "A newer version is ready. Please update to continue.",
+                Title: "Update Available",
+                Update_Url: "https://t.me/dp_mods"
+            }
+        };
+
+        const STORE_URL = 'dpmods_sf_url';
+        const STORE_SEC = 'dpmods_sf_secret';
+        const STORE_CONNS = 'dpmods_sf_conns';
+        const PAGE_SIZE = 40;
+
+        let DB_URL = '';
+        let DB_SECRET = '';
+        let OFFLINE_MODE = false;
+        let DB = structuredClone(DEFAULT_DB);
+
+        let lastHash = { Keys: '', Demos: '', Ban_List: '' };
+        let keyFilter = 'all';
+        let expandedKey = null;
+        let visibleKeys = PAGE_SIZE;
+        let editingKeyId = '';
+        let editingBanOriginal = '';
+        let searchTimer = null;
+        let confirmCb = null;
+        let toastTimer = null;
+        let pollTimer = null;
+
+        /* --- HELPERS --- */
+        const $ = (id) => document.getElementById(id);
+        const getStore = (k, d = '') => { try { return localStorage.getItem(k) ?? d; } catch { return d; } };
+        const setStore = (k, v) => { try { localStorage.setItem(k, v); } catch {} };
+
+        function esc(s) {
+            return String(s ?? '')
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#39;');
+        }
+
+        function cleanKeyPart(s) {
+            return String(s ?? '').trim().replace(/[.#$\[\]\/]/g, '');
+        }
+
+        function sanitizeUrl(raw) {
+            if (!raw) return '';
+            let u = raw.replace(/[\s\u200B-\u200D\uFEFF"']/g, '');
+            const m = u.match(/\/database\/([a-zA-Z0-9-]+)\/data/i);
+            if (m && m[1]) return `https://${m[1]}.firebaseio.com`;
+            if (!/^https?:\/\//i.test(u)) u = 'https://' + u;
+            u = u.replace(/^http:\/\//i, 'https://');
+            return u.split('?')[0].replace(/\/\.json$/i, '').replace(/\.json$/i, '').replace(/\/+$/, '');
+        }
+
+        function sanitizeToken(raw) {
+            return raw ? raw.replace(/[\s\u200B-\u200D\uFEFF"']/g, '') : '';
+        }
+
+        function fbUrl(nodePath = '', withAuth = true) {
+            const clean = nodePath ? `/${nodePath.replace(/^\/+/, '')}` : '/';
+            const pathPart = clean === '/' ? '/.json' : `${clean}.json`;
+            const auth = (withAuth && DB_SECRET) ? `?auth=${encodeURIComponent(DB_SECRET)}` : '';
+            return `${DB_URL}${pathPart}${auth}`;
+        }
+
+        function toast(msg, type = 'success', icon = null) {
+            const el = $('toast');
+            const ico = $('toast-ico');
+            $('toast-msg').textContent = msg;
+            el.className = `show ${type}`;
+            ico.className = `fas ${icon || (type === 'success' ? 'fa-check-circle' : 'fa-triangle-exclamation')}`;
+            clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => el.classList.remove('show'), 2600);
+        }
+
+        function copyText(text, ev) {
+            if (ev) ev.stopPropagation();
+            if (navigator.clipboard && navigator.clipboard.writeText) {
+                navigator.clipboard.writeText(text).then(() => {
+                    toast(`Copied: ${text}`, 'success', 'fa-copy');
+                }).catch(() => fallbackCopy(text));
+            } else {
+                fallbackCopy(text);
+            }
+        }
+
+        function fallbackCopy(text) {
+            const ta = document.createElement('textarea');
+            ta.value = text;
+            ta.style.position = 'fixed';
+            ta.style.opacity = '0';
+            document.body.appendChild(ta);
+            ta.select();
+            try {
+                document.execCommand('copy');
+                toast(`Copied: ${text.length > 26 ? text.slice(0, 26) + '…' : text}`, 'success', 'fa-copy');
+            } catch {
+                toast('Copy failed', 'error');
+            }
+            ta.remove();
+        }
+
+        function askConfirm(title, message, cb) {
+            $('confirm-title').textContent = title;
+            $('confirm-msg').textContent = message;
+            confirmCb = cb;
+            $('modal-confirm').classList.add('active');
+        }
+
+        function closeConfirm() {
+            $('modal-confirm').classList.remove('active');
+            confirmCb = null;
+        }
+
+        $('confirm-yes').addEventListener('click', async () => {
+            const cb = confirmCb;
+            closeConfirm();
+            if (cb) await cb();
+        });
+
+        function closeModals() {
+            document.querySelectorAll('.modal-overlay').forEach(m => m.classList.remove('active'));
+        }
+        document.querySelectorAll('.modal-overlay').forEach(ov => {
+            ov.addEventListener('click', (e) => {
+                if (e.target === ov) {
+                    if (ov.id === 'modal-confirm') closeConfirm();
+                    else ov.classList.remove('active');
+                }
+            });
+        });
+
+        /* --- DATE / TIMESTAMP HELPERS --- */
+        function toUnixMs(ts) {
+            const n = Number(ts);
+            if (!Number.isFinite(n) || n <= 0) return 0;
+            return n < 10000000000 ? n * 1000 : n;
+        }
+
+        function formatUnix(ts) {
+            const ms = toUnixMs(ts);
+            if (!ms) return '0 (Not started)';
+            const tz = (DB.App_Status && DB.App_Status.Timezone) || 'Asia/Kolkata';
+            try {
+                return new Date(ms).toLocaleString('en-IN', {
+                    timeZone: tz, day: '2-digit', month: 'short', year: 'numeric',
+                    hour: '2-digit', minute: '2-digit'
+                });
+            } catch {
+                return new Date(ms).toLocaleString();
+            }
+        }
+
+        function parseDateTimeStr(str) {
+            if (!str || typeof str !== 'string') return null;
+            const m = str.trim().match(/^(\d{4})-(\d{2})-(\d{2})(?:[ T](\d{2}):(\d{2})(?::(\d{2}))?)?$/);
+            if (!m) return null;
+            const dt = new Date(
+                Number(m[1]), Number(m[2]) - 1, Number(m[3]),
+                Number(m[4] || 23), Number(m[5] || 59), Number(m[6] || 59)
+            );
+            return isNaN(dt.getTime()) ? null : dt;
+        }
+
+        function formatRemainingMs(diffMs) {
+            if (diffMs <= 0) {
+                const abs = Math.abs(diffMs);
+                const d = Math.floor(abs / 86400000);
+                const h = Math.floor((abs % 86400000) / 3600000);
+                const m = Math.floor((abs % 3600000) / 60000);
+                if (d > 0) return `Expired ${d}d ${h}h ago`;
+                if (h > 0) return `Expired ${h}h ago`;
+                return `Expired ${m}m ago`;
+            }
+            const d = Math.floor(diffMs / 86400000);
+            const h = Math.floor((diffMs % 86400000) / 3600000);
+            const m = Math.floor((diffMs % 3600000) / 60000);
+            if (d > 0) return `${d}d ${h}h left`;
+            if (h > 0) return `${h}h ${m}m left`;
+            return `${Math.max(1, m)}m left`;
+        }
+
+        function syncPickerFromStr(strId, pickId) {
+            const raw = $(strId).value.trim();
+            const m = raw.match(/^(\d{4}-\d{2}-\d{2})[ T](\d{2}:\d{2})(?::(\d{2}))?$/);
+            if (m) $(pickId).value = `${m[1]}T${m[2]}:${m[3] || '59'}`;
+        }
+
+        function syncStrFromPicker(pickId, strId) {
+            const val = $(pickId).value;
+            if (!val) { $(strId).value = ''; return; }
+            const [d, t] = val.split('T');
+            $(strId).value = `${d} ${t.length === 5 ? t + ':59' : t}`;
+        }
+
+        function setExpiryOffset(strId, pickId, days) {
+            const dt = new Date();
+            dt.setDate(dt.getDate() + days);
+            const p = (n) => String(n).padStart(2, '0');
+            const s = `${dt.getFullYear()}-${p(dt.getMonth() + 1)}-${p(dt.getDate())} 23:59:59`;
+            $(strId).value = s;
+            syncPickerFromStr(strId, pickId);
+        }
+
+        function clearExpiry(strId, pickId) {
+            $(strId).value = '';
+            $(pickId).value = '';
+        }
+
+        function getConfiguredDemoMins() {
+            const v = parseInt($('cfg-demo-min').value, 10);
+            return Number.isFinite(v) && v > 0 ? v : (Number(DB.App_Status?.Demo_Minutes) || 5);
+        }
+
+        /* --- SAVED CONNECTIONS --- */
+        function getSavedConns() {
+            try { return JSON.parse(getStore(STORE_CONNS, '[]')) || []; } catch { return []; }
+        }
+
+        function saveConn(url, secret) {
+            setStore(STORE_URL, url);
+            setStore(STORE_SEC, secret);
+            const list = getSavedConns().filter(c => c.url !== url);
+            list.unshift({ url, secret });
+            if (list.length > 5) list.pop();
+            setStore(STORE_CONNS, JSON.stringify(list));
+        }
+
+        function renderHistory() {
+            const conns = getSavedConns();
+            const wrap = $('saved-wrap');
+            const list = $('saved-list');
+            if (!conns.length) { wrap.style.display = 'none'; return; }
+            wrap.style.display = 'block';
+            list.innerHTML = conns.map((c, i) => `
+                <div class="saved-item" data-conn-idx="${i}">
+                    <i class="fas fa-database" style="color:var(--cyan); font-size:0.85rem;"></i>
+                    <span class="saved-host">${esc(c.url.replace(/^https?:\/\//, ''))}</span>
+                    <button type="button" class="icon-btn-sm danger" data-del-idx="${i}" title="Remove"><i class="fas fa-trash"></i></button>
+                </div>
+            `).join('');
+        }
+
+        $('saved-list').addEventListener('click', (e) => {
+            const del = e.target.closest('[data-del-idx]');
+            if (del) {
+                e.stopPropagation();
+                const list = getSavedConns();
+                list.splice(Number(del.dataset.delIdx), 1);
+                setStore(STORE_CONNS, JSON.stringify(list));
+                renderHistory();
+                return;
+            }
+            const item = e.target.closest('[data-conn-idx]');
+            if (item) {
+                const c = getSavedConns()[Number(item.dataset.connIdx)];
+                if (c) {
+                    $('auth-url').value = c.url;
+                    $('auth-secret').value = c.secret || '';
+                    login();
+                }
+            }
+        });
+
+        function clearHistory() {
+            setStore(STORE_CONNS, '[]');
+            renderHistory();
+            toast('History cleared');
+        }
+
+        /* --- FIREBASE TRANSPORT --- */
+        function normalizeDB(raw) {
+            const d = (raw && typeof raw === 'object') ? raw : {};
+            return {
+                App_Status: { ...structuredClone(DEFAULT_DB.App_Status), ...(d.App_Status || {}) },
+                Ban_List: (d.Ban_List && typeof d.Ban_List === 'object') ? d.Ban_List : {},
+                Demos: (d.Demos && typeof d.Demos === 'object') ? d.Demos : {},
+                Keys: (d.Keys && typeof d.Keys === 'object') ? d.Keys : {},
+                Update: { ...structuredClone(DEFAULT_DB.Update), ...(d.Update || {}) }
+            };
+        }
+
+        function snapshotHashes() {
+            lastHash.Keys = JSON.stringify(DB.Keys || {});
+            lastHash.Demos = JSON.stringify(DB.Demos || {});
+            lastHash.Ban_List = JSON.stringify(DB.Ban_List || {});
+        }
+
+        async function fbWrite(nodePath, dataObj) {
+            if (!DB_URL) return false;
+            const target = fbUrl(nodePath);
+            const method = dataObj === null ? 'DELETE' : 'PUT';
+            try {
+                const opts = { method };
+                if (dataObj !== null) opts.body = JSON.stringify(dataObj);
+                const r = await fetch(target, opts);
+                if (r.ok) return true;
+            } catch {}
+            try {
+                const sep = target.includes('?') ? '&' : '?';
+                const r2 = await fetch(`${target}${sep}x-http-method-override=${method}`, {
+                    method: 'POST',
+                    body: dataObj === null ? '' : JSON.stringify(dataObj)
+                });
+                return r2.ok;
+            } catch {
+                return false;
+            }
+        }
+
+        async function fbPatch(nodePath, patchObj) {
+            if (!DB_URL) return false;
+            const target = fbUrl(nodePath);
+            try {
+                const r = await fetch(target, { method: 'PATCH', body: JSON.stringify(patchObj) });
+                if (r.ok) return true;
+            } catch {}
+            try {
+                const sep = target.includes('?') ? '&' : '?';
+                const r2 = await fetch(`${target}${sep}x-http-method-override=PATCH`, {
+                    method: 'POST',
+                    body: JSON.stringify(patchObj)
+                });
+                return r2.ok;
+            } catch {
+                return false;
+            }
+        }
+
+        async function login() {
+            const btn = $('login-btn');
+            const errBox = $('login-error');
+            const forceBtn = $('force-btn');
+            errBox.style.display = 'none';
+
+            DB_URL = sanitizeUrl($('auth-url').value);
+            DB_SECRET = sanitizeToken($('auth-secret').value);
+            $('auth-url').value = DB_URL;
+            $('auth-secret').value = DB_SECRET;
+
+            if (!DB_URL) return toast('Enter your Firebase Database URL', 'error');
+
+            btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Connecting...';
+            try {
+                let res = await fetch(fbUrl('', true));
+                if ((res.status === 401 || res.status === 403) && DB_SECRET) {
+                    const pub = await fetch(fbUrl('', false));
+                    if (pub.ok) {
+                        res = pub;
+                        DB_SECRET = '';
+                        $('auth-secret').value = '';
+                    }
+                }
+                if (!res.ok) {
+                    const errBody = await res.json().catch(() => ({}));
+                    throw new Error(errBody.error || `HTTP ${res.status}`);
+                }
+
+                const data = await res.json();
+                if (data && typeof data === 'object') {
+                    DB = normalizeDB(data);
+                } else {
+                    DB = structuredClone(DEFAULT_DB);
+                    await fbWrite('', DB);
+                }
+                OFFLINE_MODE = false;
+                snapshotHashes();
+                saveConn(DB_URL, DB_SECRET);
+                enterDashboard();
+                toast('Connected to Firebase');
+                startPolling();
+            } catch (err) {
+                btn.innerHTML = '<i class="fas fa-plug"></i> Connect Database';
+                errBox.style.display = 'block';
+                errBox.innerHTML = `<b>Connection failed:</b> ${esc(err.message)}<br>Check the URL (e.g. <code>https://project-default-rtdb.firebaseio.com</code>), Database Secret, or RTDB rules.`;
+                forceBtn.style.display = 'inline-flex';
+                toast('Connection failed', 'error');
+            }
+        }
+
+        async function forceOpen() {
+            DB_URL = sanitizeUrl($('auth-url').value);
+            DB_SECRET = sanitizeToken($('auth-secret').value);
+            if (!DB_URL) return toast('Enter your Firebase Database URL', 'error');
+            saveConn(DB_URL, DB_SECRET);
+            DB = structuredClone(DEFAULT_DB);
+            OFFLINE_MODE = true;
+            snapshotHashes();
+            const pushed = await fbWrite('', DB);
+            if (pushed) OFFLINE_MODE = false;
+            enterDashboard();
+            toast(pushed ? 'Opened & synced to Firebase' : 'Opened locally (push blocked)', pushed ? 'success' : 'error');
+            startPolling();
+        }
+
+        function enterDashboard() {
+            const ls = $('login-screen');
+            ls.style.opacity = '0';
+            ls.style.pointerEvents = 'none';
+            setTimeout(() => {
+                ls.style.display = 'none';
+                $('main-app').style.display = 'flex';
+                $('bottom-nav').style.display = 'flex';
+                updateConnBadge();
+                loadSettingsForm();
+                renderAll();
+            }, 240);
+        }
+
+        function updateConnBadge() {
+            const b = $('conn-badge');
+            const t = $('conn-text');
+            if (OFFLINE_MODE) {
+                b.classList.add('offline');
+                t.textContent = 'LOCAL';
+            } else {
+                b.classList.remove('offline');
+                t.textContent = 'LIVE';
+            }
+        }
+
+        function startPolling() {
+            if (pollTimer) clearInterval(pollTimer);
+            pollTimer = setInterval(silentSync, 10000);
+        }
+
+        async function silentSync() {
+            if (!DB_URL) return;
+            try {
+                const [kRes, dRes, bRes] = await Promise.all([
+                    fetch(fbUrl('Keys')),
+                    fetch(fbUrl('Demos')),
+                    fetch(fbUrl('Ban_List'))
+                ]);
+                let changed = false;
+                if (kRes.ok) {
+                    const kd = await kRes.json() || {};
+                    const kh = JSON.stringify(kd);
+                    if (kh !== lastHash.Keys) { DB.Keys = kd; lastHash.Keys = kh; changed = true; }
+                }
+                if (dRes.ok) {
+                    const dd = await dRes.json() || {};
+                    const dh = JSON.stringify(dd);
+                    if (dh !== lastHash.Demos) { DB.Demos = dd; lastHash.Demos = dh; changed = true; }
+                }
+                if (bRes.ok) {
+                    const bd = await bRes.json() || {};
+                    const bh = JSON.stringify(bd);
+                    if (bh !== lastHash.Ban_List) { DB.Ban_List = bd; lastHash.Ban_List = bh; changed = true; }
+                }
+                if (kRes.ok && OFFLINE_MODE) { OFFLINE_MODE = false; updateConnBadge(); }
+                if (changed) renderAll();
+            } catch {}
+        }
+
+        async function refreshDatabase() {
+            const ico = $('reload-ico');
+            ico.classList.add('fa-spin');
+            try {
+                const r = await fetch(fbUrl(''));
+                if (!r.ok) throw new Error(`HTTP ${r.status}`);
+                const data = await r.json();
+                DB = normalizeDB(data);
+                OFFLINE_MODE = false;
+                updateConnBadge();
+                snapshotHashes();
+                loadSettingsForm();
+                renderAll();
+                toast('Database refreshed', 'success', 'fa-sync');
+            } catch {
+                toast('Refresh failed', 'error');
+            }
+            setTimeout(() => ico.classList.remove('fa-spin'), 380);
+        }
+
+        function logout() {
+            if (pollTimer) clearInterval(pollTimer);
+            location.reload();
+        }
+
+        /* --- NAVIGATION --- */
+        document.querySelectorAll('.nav-item').forEach(item => {
+            item.addEventListener('click', () => {
+                const target = item.dataset.view;
+                document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+                $(`view-${target}`).classList.add('active');
+                document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+                item.classList.add('active');
+                window.scrollTo({ top: 0, behavior: 'instant' });
+            });
+        });
+
+        /* --- KEYS LOGIC --- */
+        function getDevices(data) {
+            if (!data || !data.Devices || typeof data.Devices !== 'object') return [];
+            return Object.entries(data.Devices);
+        }
+
+        function getKeyInfo(data) {
+            const devs = getDevices(data);
+            const firstMs = toUnixMs(data.FirstLoginTime);
+            const durDays = Number(data.DurationDays) || 0;
+            const fixedDt = parseDateTimeStr(data.Expiry_Date);
+            const fixedMs = fixedDt ? fixedDt.getTime() : 0;
+            const dynMs = firstMs > 0 ? firstMs + durDays * 86400000 : 0;
+
+            let effMs = 0;
+            let effSource = '';
+            if (fixedMs && dynMs) {
+                effMs = Math.min(fixedMs, dynMs);
+                effSource = fixedMs <= dynMs ? 'Expiry_Date' : 'FirstLogin + Duration';
+            } else if (fixedMs) {
+                effMs = fixedMs;
+                effSource = 'Expiry_Date';
+            } else if (dynMs) {
+                effMs = dynMs;
+                effSource = 'FirstLogin + Duration';
+            }
+
+            const now = Date.now();
+            const isExpired = effMs > 0 && now > effMs;
+            const timeLabel = effMs > 0 ? formatRemainingMs(effMs - now) : `${durDays}d (starts on login)`;
+
+            const hasBannedHwid = devs.some(([dk, dv]) => {
+                const id = (dv && dv.DeviceID) ? dv.DeviceID : dk;
+                return DB.Ban_List && DB.Ban_List[id] && DB.Ban_List[id].Banned === true;
+            });
+
+            if (data.Banned === true) {
+                return { id: 'banned', cls: 'banned', text: 'BANNED', color: 'var(--danger)', timeLabel, effMs, effSource, hasBannedHwid };
+            }
+            if (isExpired) {
+                return { id: 'expired', cls: 'expired', text: 'EXPIRED', color: 'var(--warning)', timeLabel, effMs, effSource, hasBannedHwid };
+            }
+            if (firstMs > 0 || devs.length > 0) {
+                return { id: 'active', cls: 'active', text: 'ACTIVE', color: 'var(--success)', timeLabel, effMs, effSource, hasBannedHwid };
+            }
+            return { id: 'unused', cls: 'unused', text: 'UNUSED', color: 'var(--cyan)', timeLabel, effMs, effSource, hasBannedHwid };
+        }
+
+        function randomSfKey(days = 30) {
+            const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';
+            let code = '';
+            for (let i = 0; i < 5; i++) code += chars[Math.floor(Math.random() * chars.length)];
+            return `SF-${days}D-${code}`;
+        }
+
+        function toggleBulkFields(on) {
+            $('add-bulk-wrap').style.display = on ? 'block' : 'none';
+            $('add-single-wrap').style.display = on ? 'none' : 'block';
+            $('add-prebind-wrap').style.display = on ? 'none' : 'block';
+        }
+
+        function setAddDays(d) {
+            $('add-days').value = d;
+            if (!$('add-bulk').checked) $('add-key-id').value = randomSfKey(d);
+        }
+
+        function randomizeAddKey() {
+            const d = parseInt($('add-days').value, 10) || 30;
+            $('add-key-id').value = randomSfKey(d);
+        }
+
+        function openAddKeyModal() {
+            $('add-bulk').checked = false;
+            toggleBulkFields(false);
+            $('add-days').value = 30;
+            $('add-limit').value = 1;
+            $('add-key-id').value = randomSfKey(30);
+            clearExpiry('add-expiry-str', 'add-expiry-picker');
+            $('add-dev-id').value = '';
+            $('add-dev-model').value = '';
+            $('add-start-now').checked = true;
+            $('modal-add-key').classList.add('active');
+        }
+
+        async function saveNewKey() {
+            const isBulk = $('add-bulk').checked;
+            const daysVal = parseInt($('add-days').value, 10);
+            const limitVal = parseInt($('add-limit').value, 10);
+            const days = Number.isFinite(daysVal) && daysVal > 0 ? daysVal : 30;
+            const limit = Number.isFinite(limitVal) && limitVal > 0 ? limitVal : 1;
+            const expStr = $('add-expiry-str').value.trim();
+
+            if (expStr && !parseDateTimeStr(expStr)) {
+                return toast('Expiry_Date must be YYYY-MM-DD HH:mm:ss', 'error');
+            }
+
+            if (!DB.Keys || typeof DB.Keys !== 'object') DB.Keys = {};
+            const patch = {};
+
+            if (isBulk) {
+                const qtyRaw = parseInt($('add-bulk-qty').value, 10);
+                const qty = Number.isFinite(qtyRaw) ? Math.min(100, Math.max(2, qtyRaw)) : 10;
+                for (let i = 0; i < qty; i++) {
+                    let id;
+                    do { id = randomSfKey(days); } while (DB.Keys[id] || patch[id]);
+                    patch[id] = {
+                        Banned: false,
+                        DeviceLimit: limit,
+                        DurationDays: days,
+                        Expiry_Date: expStr,
+                        FirstLoginTime: 0
+                    };
+                    DB.Keys[id] = patch[id];
+                }
+            } else {
+                const keyId = cleanKeyPart($('add-key-id').value);
+                if (!keyId) return toast('Enter a valid Key ID', 'error');
+                if (DB.Keys[keyId]) return toast('Key already exists', 'error');
+
+                const devId = cleanKeyPart($('add-dev-id').value);
+                const devModel = $('add-dev-model').value.trim() || 'Android';
+                const startNow = $('add-start-now').checked;
+
+                const obj = {
+                    Banned: false,
+                    DeviceLimit: limit,
+                    DurationDays: days,
+                    Expiry_Date: expStr,
+                    FirstLoginTime: (devId && startNow) ? Math.floor(Date.now() / 1000) : 0
+                };
+                if (devId) {
+                    obj.Devices = { [devId]: { DeviceID: devId, Model: devModel } };
+                }
+                patch[keyId] = obj;
+                DB.Keys[keyId] = obj;
+            }
+
+            const ok = await fbPatch('Keys', patch);
+            snapshotHashes();
+            closeModals();
+            renderAll();
+            toast(ok ? `${Object.keys(patch).length} key(s) saved` : 'Saved locally (sync failed)', ok ? 'success' : 'error');
+        }
+
+        function addEditDeviceRow(devId = '', model = '') {
+            const list = $('edit-dev-list');
+            const empty = list.querySelector('.no-dev-hint');
+            if (empty) empty.remove();
+
+            const row = document.createElement('div');
+            row.className = 'edit-dev-row';
+
+            const idInp = document.createElement('input');
+            idInp.type = 'text';
+            idInp.className = 'edit-dev-id';
+            idInp.placeholder = 'DeviceID (HWID)';
+            idInp.value = devId;
+
+            const mdlInp = document.createElement('input');
+            mdlInp.type = 'text';
+            mdlInp.className = 'edit-dev-model';
+            mdlInp.placeholder = 'Model';
+            mdlInp.value = model;
+
+            const rmBtn = document.createElement('button');
+            rmBtn.type = 'button';
+            rmBtn.className = 'icon-btn-sm danger';
+            rmBtn.style.width = '40px';
+            rmBtn.style.height = '40px';
+            rmBtn.innerHTML = '<i class="fas fa-xmark"></i>';
+            rmBtn.onclick = () => row.remove();
+
+            row.append(idInp, mdlInp, rmBtn);
+            list.appendChild(row);
+        }
+
+        function updateFirstLoginPreview() {
+            const val = parseInt($('edit-first-login').value, 10) || 0;
+            $('edit-first-login-txt').textContent = val > 0 ? `First login: ${formatUnix(val)}` : 'Unused (0 — starts on first login)';
+        }
+
+        function setEditFirstLogin(ts) {
+            $('edit-first-login').value = ts;
+            updateFirstLoginPreview();
+        }
+
+        function openEditKeyModal(keyId) {
+            editingKeyId = keyId;
+            const data = DB.Keys[keyId] || {};
+            $('edit-key-id').value = keyId;
+            $('edit-banned').checked = data.Banned === true;
+            $('edit-days').value = Number.isFinite(Number(data.DurationDays)) ? Number(data.DurationDays) : 30;
+            $('edit-limit').value = Number.isFinite(Number(data.DeviceLimit)) ? Number(data.DeviceLimit) : 1;
+            $('edit-expiry-str').value = data.Expiry_Date || '';
+            syncPickerFromStr('edit-expiry-str', 'edit-expiry-picker');
+            $('edit-first-login').value = Number(data.FirstLoginTime) || 0;
+            updateFirstLoginPreview();
+
+            const list = $('edit-dev-list');
+            list.innerHTML = '';
+            const devs = getDevices(data);
+            if (devs.length) {
+                devs.forEach(([dk, dv]) => {
+                    const id = (dv && dv.DeviceID) ? dv.DeviceID : dk;
+                    const mdl = (dv && dv.Model) ? dv.Model : '';
+                    addEditDeviceRow(id, mdl);
+                });
+            } else {
+                list.innerHTML = '<div class="no-dev-hint" style="text-align:center;font-size:0.72rem;color:var(--text-muted);padding:10px;border:1px dashed var(--border);border-radius:10px;">No devices bound.</div>';
+            }
+            $('modal-edit-key').classList.add('active');
+        }
+
+        async function saveEditedKey() {
+            const keyId = editingKeyId;
+            if (!keyId) return;
+            const expStr = $('edit-expiry-str').value.trim();
+            if (expStr && !parseDateTimeStr(expStr)) {
+                return toast('Expiry_Date must be YYYY-MM-DD HH:mm:ss', 'error');
+            }
+
+            const daysVal = parseInt($('edit-days').value, 10);
+            const limitVal = parseInt($('edit-limit').value, 10);
+            const flVal = parseInt($('edit-first-login').value, 10);
+
+            const devices = {};
+            let devCount = 0;
+            document.querySelectorAll('#edit-dev-list .edit-dev-row').forEach(r => {
+                const id = cleanKeyPart(r.querySelector('.edit-dev-id').value);
+                const mdl = r.querySelector('.edit-dev-model').value.trim() || 'Android';
+                if (id) {
+                    devices[id] = { DeviceID: id, Model: mdl };
+                    devCount++;
+                }
+            });
+
+            const updated = {
+                Banned: $('edit-banned').checked,
+                DeviceLimit: Number.isFinite(limitVal) && limitVal > 0 ? limitVal : 1,
+                DurationDays: Number.isFinite(daysVal) && daysVal > 0 ? daysVal : 30,
+                Expiry_Date: expStr,
+                FirstLoginTime: Number.isFinite(flVal) && flVal > 0 ? flVal : 0
+            };
+            if (devCount > 0) updated.Devices = devices;
+
+            DB.Keys[keyId] = updated;
+            const ok = await fbWrite(`Keys/${encodeURIComponent(keyId)}`, updated);
+            snapshotHashes();
+            closeModals();
+            renderAll();
+            toast(ok ? 'Key updated' : 'Updated locally (sync failed)', ok ? 'success' : 'error');
+        }
+
+        function resetKey(keyId) {
+            askConfirm('Reset Key', `Unbind all devices and reset FirstLoginTime to 0 for "${keyId}"?`, async () => {
+                const k = DB.Keys[keyId];
+                if (!k) return;
+                delete k.Devices;
+                k.FirstLoginTime = 0;
+                const ok = await fbWrite(`Keys/${encodeURIComponent(keyId)}`, k);
+                snapshotHashes();
+                renderAll();
+                toast(ok ? 'Key reset to unused' : 'Reset locally (sync failed)', ok ? 'success' : 'error', 'fa-rotate-left');
+            });
+        }
+
+        function deleteKey(keyId) {
+            askConfirm('Delete Key', `Permanently delete "${keyId}"?`, async () => {
+                delete DB.Keys[keyId];
+                if (expandedKey === keyId) expandedKey = null;
+                let ok = await fbWrite(`Keys/${encodeURIComponent(keyId)}`, null);
+                if (!ok) ok = await fbPatch('Keys', { [keyId]: null });
+                snapshotHashes();
+                renderAll();
+                toast(ok ? 'Key deleted' : 'Deleted locally (sync failed)', ok ? 'success' : 'error', 'fa-trash');
+            });
+        }
+
+        function bulkDeleteUnused() {
+            const targets = Object.entries(DB.Keys).filter(([, v]) => getKeyInfo(v).id === 'unused');
+            if (!targets.length) return toast('No unused keys found', 'error');
+            askConfirm('Delete Unused Keys', `Permanently delete ${targets.length} unused key(s)?`, async () => {
+                const patch = {};
+                targets.forEach(([k]) => { patch[k] = null; delete DB.Keys[k]; });
+                const ok = await fbPatch('Keys', patch);
+                snapshotHashes();
+                renderAll();
+                toast(ok ? `Deleted ${targets.length} unused key(s)` : 'Sync failed', ok ? 'success' : 'error');
+            });
+        }
+
+        function bulkDeleteExpired() {
+            const targets = Object.entries(DB.Keys).filter(([, v]) => getKeyInfo(v).id === 'expired');
+            if (!targets.length) return toast('No expired keys found', 'error');
+            askConfirm('Delete Expired Keys', `Permanently delete ${targets.length} expired key(s)?`, async () => {
+                const patch = {};
+                targets.forEach(([k]) => { patch[k] = null; delete DB.Keys[k]; });
+                const ok = await fbPatch('Keys', patch);
+                snapshotHashes();
+                renderAll();
+                toast(ok ? `Deleted ${targets.length} expired key(s)` : 'Sync failed', ok ? 'success' : 'error');
+            });
+        }
+
+        function bulkResetAllKeys() {
+            const count = Object.keys(DB.Keys).length;
+            if (!count) return toast('No keys available', 'error');
+            askConfirm('Reset All Keys', `Unbind devices and reset FirstLoginTime to 0 across all ${count} key(s)?`, async () => {
+                Object.values(DB.Keys).forEach(k => {
+                    if (k && typeof k === 'object') {
+                        delete k.Devices;
+                        k.FirstLoginTime = 0;
+                    }
+                });
+                const ok = await fbWrite('Keys', DB.Keys);
+                snapshotHashes();
+                renderAll();
+                toast(ok ? 'All keys reset' : 'Sync failed', ok ? 'success' : 'error');
+            });
+        }
+
+        function quickFilter(f) {
+            keyFilter = f;
+            visibleKeys = PAGE_SIZE;
+            document.querySelectorAll('#key-filters .chip').forEach(c => {
+                c.classList.toggle('active', c.dataset.filter === f);
+            });
+            renderKeys();
+        }
+
+        $('key-filters').addEventListener('click', (e) => {
+            const chip = e.target.closest('.chip');
+            if (chip) quickFilter(chip.dataset.filter);
+        });
+
+        function debouncedRenderKeys() {
+            clearTimeout(searchTimer);
+            searchTimer = setTimeout(() => { visibleKeys = PAGE_SIZE; renderKeys(); }, 160);
+        }
+
+        function renderStats() {
+            let total = 0, active = 0, unused = 0, expired = 0;
+            Object.values(DB.Keys || {}).forEach(k => {
+                if (!k || typeof k !== 'object') return;
+                total++;
+                const id = getKeyInfo(k).id;
+                if (id === 'active') active++;
+                else if (id === 'unused') unused++;
+                else if (id === 'expired') expired++;
+            });
+            $('st-total').textContent = total;
+            $('st-active').textContent = active;
+            $('st-unused').textContent = unused;
+            $('st-expired').textContent = expired;
+        }
+
+        $('keys-list').addEventListener('click', (e) => {
+            const copyKey = e.target.closest('[data-act="copy-key"]');
+            if (copyKey) return copyText(decodeURIComponent(copyKey.dataset.val), e);
+            const copyDev = e.target.closest('[data-act="copy-dev"]');
+            if (copyDev) return copyText(decodeURIComponent(copyDev.dataset.val), e);
+            const rst = e.target.closest('[data-act="reset"]');
+            if (rst) return resetKey(decodeURIComponent(rst.dataset.val));
+            const edt = e.target.closest('[data-act="edit"]');
+            if (edt) return openEditKeyModal(decodeURIComponent(edt.dataset.val));
+            const del = e.target.closest('[data-act="delete"]');
+            if (del) return deleteKey(decodeURIComponent(del.dataset.val));
+            const head = e.target.closest('[data-act="toggle"]');
+            if (head) {
+                const k = decodeURIComponent(head.dataset.val);
+                expandedKey = expandedKey === k ? null : k;
+                renderKeys();
+            }
+        });
+
+        function renderKeys() {
+            const list = $('keys-list');
+            const more = $('keys-more');
+            const q = $('search-keys').value.toLowerCase().trim();
+
+            const filtered = [];
+            Object.entries(DB.Keys || {}).reverse().forEach(([keyId, data]) => {
+                if (!data || typeof data !== 'object') return;
+                const info = getKeyInfo(data);
+                if (keyFilter !== 'all' && keyFilter !== info.id) return;
+
+                const devs = getDevices(data);
+                if (q) {
+                    const hay = [
+                        keyId,
+                        data.Expiry_Date || '',
+                        info.timeLabel,
+                        ...devs.map(([dk, dv]) => `${dk} ${(dv && dv.DeviceID) || ''} ${(dv && dv.Model) || ''}`)
+                    ].join(' ').toLowerCase();
+                    if (!hay.includes(q)) return;
+                }
+                filtered.push({ keyId, data, info, devs });
+            });
+
+            if (!filtered.length) {
+                list.innerHTML = '<div class="empty-state">No keys found</div>';
+                more.innerHTML = '';
+                return;
+            }
+
+            const slice = filtered.slice(0, visibleKeys);
+            list.innerHTML = slice.map(({ keyId, data, info, devs }) => {
+                const encK = encodeURIComponent(keyId);
+                const isExp = expandedKey === keyId;
+                const firstMdl = devs.length ? ((devs[0][1] && devs[0][1].Model) || devs[0][0]) : '';
+                const mdlTag = devs.length
+                    ? `<span class="tag model"><i class="fas fa-mobile-screen" style="margin-right:3px;"></i>${esc(firstMdl)}${devs.length > 1 ? ` +${devs.length - 1}` : ''}</span>`
+                    : '';
+                const banWarn = info.hasBannedHwid && !data.Banned
+                    ? `<span class="tag warn"><i class="fas fa-ban" style="margin-right:3px;"></i>HWID in Ban_List</span>`
+                    : '';
+
+                const devHtml = devs.length
+                    ? `<div class="dev-box">
+                        <div class="dev-box-head"><span>Devices (${devs.length}/${Number(data.DeviceLimit) || 1})</span><span>Model</span></div>
+                        ${devs.map(([dk, dv]) => {
+                            const id = (dv && dv.DeviceID) ? dv.DeviceID : dk;
+                            const mdl = (dv && dv.Model) ? dv.Model : 'Android';
+                            return `<div class="dev-row">
+                                <span class="dev-id" data-act="copy-dev" data-val="${encodeURIComponent(id)}"><i class="fas fa-microchip" style="color:var(--text-muted);margin-right:5px;font-size:0.68rem;"></i>${esc(id)}</span>
+                                <span class="dev-mdl">${esc(mdl)}</span>
+                            </div>`;
+                        }).join('')}
+                    </div>`
+                    : `<div style="text-align:center;font-size:0.72rem;color:var(--text-muted);padding:10px;border:1px dashed var(--border);border-radius:10px;">No devices bound (0/${Number(data.DeviceLimit) || 1})</div>`;
+
+                return `
+                <div class="acc-card ${isExp ? 'expanded' : ''}">
+                    <div class="acc-head" data-act="toggle" data-val="${encK}">
+                        <div class="acc-left">
+                            <i class="fas fa-chevron-down acc-chev"></i>
+                            <i class="fas fa-key acc-ico"></i>
+                            <div class="acc-meta">
+                                <div class="acc-title">${esc(keyId)}</div>
+                                <div class="acc-tags">
+                                    <span class="tag" style="color:${info.color};"><i class="far fa-clock" style="margin-right:3px;"></i>${esc(info.timeLabel)}</span>
+                                    ${mdlTag}
+                                    ${banWarn}
+                                </div>
+                            </div>
+                        </div>
+                        <div class="acc-right">
+                            <span class="copy-pill" data-act="copy-key" data-val="${encK}">COPY</span>
+                            <span class="status-pill ${info.cls}"><span class="dot"></span>${info.text}</span>
+                        </div>
+                    </div>
+                    <div class="acc-body" style="max-height:${isExp ? '640px' : '0'};">
+                        <div class="acc-inner">
+                            <div class="info-grid">
+                                <div class="info-cell">
+                                    <span class="info-k">DurationDays</span>
+                                    <span class="info-v">${Number(data.DurationDays) || 0} Days</span>
+                                </div>
+                                <div class="info-cell">
+                                    <span class="info-k">DeviceLimit</span>
+                                    <span class="info-v">${devs.length} / ${Number(data.DeviceLimit) || 1}</span>
+                                </div>
+                                <div class="info-cell span2">
+                                    <span class="info-k">Expiry_Date (Fixed)</span>
+                                    <span class="info-v" style="color:${data.Expiry_Date ? info.color : 'var(--text-muted)'};">${esc(data.Expiry_Date || 'Not set (blank)')}</span>
+                                </div>
+                                <div class="info-cell span2">
+                                    <span class="info-k">FirstLoginTime</span>
+                                    <span class="info-v">${esc(formatUnix(data.FirstLoginTime))}</span>
+                                </div>
+                            </div>
+                            ${devHtml}
+                            <div class="action-row">
+                                <button type="button" class="act-btn reset" data-act="reset" data-val="${encK}"><i class="fas fa-rotate-left"></i> Reset</button>
+                                <button type="button" class="act-btn edit" data-act="edit" data-val="${encK}"><i class="fas fa-pen"></i> Edit</button>
+                                <button type="button" class="act-btn del" data-act="delete" data-val="${encK}"><i class="fas fa-trash"></i> Delete</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>`;
+            }).join('');
+
+            if (filtered.length > visibleKeys) {
+                const rem = filtered.length - visibleKeys;
+                more.innerHTML = `<button type="button" class="load-more-btn" onclick="visibleKeys+=${PAGE_SIZE};renderKeys();">Load More (+${Math.min(PAGE_SIZE, rem)})</button>`;
+            } else {
+                more.innerHTML = '';
+            }
+        }
+
+        /* --- DEMOS LOGIC --- */
+        function getDemoInfo(obj) {
+            const s = toUnixMs(obj?.StartTime);
+            const e = toUnixMs(obj?.EndTime);
+            if (!s && !e) return { id: 'unused', cls: 'unused', text: 'UNUSED', color: 'var(--cyan)', label: '0 / 0 (Fresh)' };
+            if (e > 0) {
+                const diff = e - Date.now();
+                if (diff <= 0) return { id: 'expired', cls: 'expired', text: 'EXPIRED', color: 'var(--warning)', label: formatRemainingMs(diff) };
+                return { id: 'active', cls: 'active', text: 'ACTIVE', color: 'var(--success)', label: formatRemainingMs(diff) };
+            }
+            return { id: 'active', cls: 'active', text: 'STARTED', color: 'var(--success)', label: 'No EndTime set' };
+        }
+
+        function openAddDemoModal() {
+            $('demo-hwid').value = '';
+            $('demo-start').value = 0;
+            $('demo-end').value = 0;
+            $('modal-demo').classList.add('active');
+        }
+
+        function setDemoPreset(mins) {
+            if (!mins) {
+                $('demo-start').value = 0;
+                $('demo-end').value = 0;
+                return;
+            }
+            const now = Math.floor(Date.now() / 1000);
+            $('demo-start').value = now;
+            $('demo-end').value = now + mins * 60;
+        }
+
+        async function saveDemo() {
+            const hwid = cleanKeyPart($('demo-hwid').value);
+            if (!hwid) return toast('Enter a valid HWID', 'error');
+            const st = Math.max(0, parseInt($('demo-start').value, 10) || 0);
+            const en = Math.max(0, parseInt($('demo-end').value, 10) || 0);
+            if (!DB.Demos) DB.Demos = {};
+            DB.Demos[hwid] = { EndTime: en, StartTime: st };
+            const ok = await fbWrite(`Demos/${encodeURIComponent(hwid)}`, DB.Demos[hwid]);
+            snapshotHashes();
+            closeModals();
+            renderDemos();
+            toast(ok ? 'Demo saved' : 'Sync failed', ok ? 'success' : 'error');
+        }
+
+        $('demos-list').addEventListener('click', (e) => {
+            const cp = e.target.closest('[data-demo-copy]');
+            if (cp) return copyText(decodeURIComponent(cp.dataset.demoCopy), e);
+            const rst = e.target.closest('[data-demo-reset]');
+            if (rst) {
+                const id = decodeURIComponent(rst.dataset.demoReset);
+                askConfirm('Reset Demo', `Reset StartTime and EndTime to 0 for "${id}"?`, async () => {
+                    DB.Demos[id] = { EndTime: 0, StartTime: 0 };
+                    const ok = await fbWrite(`Demos/${encodeURIComponent(id)}`, DB.Demos[id]);
+                    snapshotHashes();
+                    renderDemos();
+                    toast(ok ? 'Demo reset' : 'Sync failed', ok ? 'success' : 'error');
+                });
+                return;
+            }
+            const del = e.target.closest('[data-demo-del]');
+            if (del) {
+                const id = decodeURIComponent(del.dataset.demoDel);
+                askConfirm('Delete Demo', `Remove demo record "${id}"?`, async () => {
+                    delete DB.Demos[id];
+                    let ok = await fbWrite(`Demos/${encodeURIComponent(id)}`, null);
+                    if (!ok) ok = await fbPatch('Demos', { [id]: null });
+                    snapshotHashes();
+                    renderDemos();
+                    toast(ok ? 'Demo deleted' : 'Sync failed', ok ? 'success' : 'error');
+                });
+            }
+        });
+
+        function bulkDeleteExpiredDemos() {
+            const targets = Object.entries(DB.Demos).filter(([, v]) => getDemoInfo(v).id === 'expired');
+            if (!targets.length) return toast('No expired demos found', 'error');
+            askConfirm('Delete Expired Demos', `Remove ${targets.length} expired demo record(s)?`, async () => {
+                const patch = {};
+                targets.forEach(([k]) => { patch[k] = null; delete DB.Demos[k]; });
+                const ok = await fbPatch('Demos', patch);
+                snapshotHashes();
+                renderDemos();
+                toast(ok ? `Deleted ${targets.length} demo(s)` : 'Sync failed', ok ? 'success' : 'error');
+            });
+        }
+
+        function bulkClearDemos() {
+            const count = Object.keys(DB.Demos).length;
+            if (!count) return toast('Demos list is empty', 'error');
+            askConfirm('Clear All Demos', `Delete all ${count} demo record(s)?`, async () => {
+                DB.Demos = {};
+                const ok = await fbWrite('Demos', null);
+                snapshotHashes();
+                renderDemos();
+                toast(ok ? 'All demos cleared' : 'Sync failed', ok ? 'success' : 'error');
+            });
+        }
+
+        function renderDemos() {
+            const list = $('demos-list');
+            const q = $('search-demos').value.toLowerCase().trim();
+            const entries = Object.entries(DB.Demos || {}).filter(([id]) => !q || id.toLowerCase().includes(q));
+            if (!entries.length) {
+                list.innerHTML = '<div class="empty-state">No demo records found</div>';
+                return;
+            }
+            list.innerHTML = entries.map(([hwid, val]) => {
+                const info = getDemoInfo(val);
+                const enc = encodeURIComponent(hwid);
+                return `
+                <div class="glass-card" style="padding:14px; border-left:3px solid ${info.color};">
+                    <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:8px;">
+                        <span class="dev-id" data-demo-copy="${enc}" style="font-size:0.84rem;"><i class="fas fa-stopwatch" style="color:${info.color};margin-right:6px;"></i>${esc(hwid)}</span>
+                        <span class="status-pill ${info.cls}"><span class="dot"></span>${info.text}</span>
+                    </div>
+                    <div class="info-grid" style="margin-bottom:10px;">
+                        <div class="info-cell">
+                            <span class="info-k">StartTime</span>
+                            <span class="info-v">${esc(formatUnix(val?.StartTime))}</span>
+                        </div>
+                        <div class="info-cell">
+                            <span class="info-k">EndTime</span>
+                            <span class="info-v" style="color:${info.color};">${esc(formatUnix(val?.EndTime))}</span>
+                        </div>
+                    </div>
+                    <div class="action-row">
+                        <button type="button" class="act-btn reset" data-demo-reset="${enc}"><i class="fas fa-rotate-left"></i> Reset (0)</button>
+                        <button type="button" class="act-btn del" data-demo-del="${enc}"><i class="fas fa-trash"></i> Delete</button>
+                    </div>
+                </div>`;
+            }).join('');
+        }
+
+        /* --- BAN LIST LOGIC --- */
+        function openBanModal(hwid = '') {
+            editingBanOriginal = hwid;
+            if (hwid && DB.Ban_List[hwid]) {
+                $('ban-modal-title').textContent = 'Edit Ban Entry';
+                $('ban-hwid').value = hwid;
+                $('ban-hwid').readOnly = true;
+                $('ban-hwid').style.opacity = '0.65';
+                $('ban-reason').value = DB.Ban_List[hwid].Reason || '';
+                $('ban-active').checked = DB.Ban_List[hwid].Banned === true;
+            } else {
+                $('ban-modal-title').textContent = 'Ban Device HWID';
+                $('ban-hwid').value = '';
+                $('ban-hwid').readOnly = false;
+                $('ban-hwid').style.opacity = '1';
+                $('ban-reason').value = 'This device has been suspended by admin.';
+                $('ban-active').checked = true;
+            }
+            $('modal-ban').classList.add('active');
+        }
+
+        async function saveBan() {
+            const hwid = editingBanOriginal || cleanKeyPart($('ban-hwid').value);
+            if (!hwid) return toast('Enter a valid HWID', 'error');
+            const obj = {
+                Banned: $('ban-active').checked,
+                Reason: $('ban-reason').value.trim()
+            };
+            if (!DB.Ban_List) DB.Ban_List = {};
+            DB.Ban_List[hwid] = obj;
+            const ok = await fbWrite(`Ban_List/${encodeURIComponent(hwid)}`, obj);
+            snapshotHashes();
+            closeModals();
+            renderAll();
+            toast(ok ? 'Ban_List updated' : 'Sync failed', ok ? 'success' : 'error');
+        }
+
+        $('bans-list').addEventListener('change', async (e) => {
+            const sw = e.target.closest('[data-ban-toggle]');
+            if (!sw) return;
+            const id = decodeURIComponent(sw.dataset.banToggle);
+            if (!DB.Ban_List[id]) return;
+            DB.Ban_List[id].Banned = sw.checked;
+            const ok = await fbWrite(`Ban_List/${encodeURIComponent(id)}/Banned`, sw.checked);
+            snapshotHashes();
+            renderAll();
+            toast(ok ? (sw.checked ? 'Device suspended' : 'Suspension disabled') : 'Sync failed', ok ? 'success' : 'error');
+        });
+
+        $('bans-list').addEventListener('click', (e) => {
+            const cp = e.target.closest('[data-ban-copy]');
+            if (cp) return copyText(decodeURIComponent(cp.dataset.banCopy), e);
+            const edt = e.target.closest('[data-ban-edit]');
+            if (edt) return openBanModal(decodeURIComponent(edt.dataset.banEdit));
+            const del = e.target.closest('[data-ban-del]');
+            if (del) {
+                const id = decodeURIComponent(del.dataset.banDel);
+                askConfirm('Delete Ban Entry', `Remove "${id}" from Ban_List?`, async () => {
+                    delete DB.Ban_List[id];
+                    let ok = await fbWrite(`Ban_List/${encodeURIComponent(id)}`, null);
+                    if (!ok) ok = await fbPatch('Ban_List', { [id]: null });
+                    snapshotHashes();
+                    renderAll();
+                    toast(ok ? 'Removed from Ban_List' : 'Sync failed', ok ? 'success' : 'error');
+                });
+            }
+        });
+
+        function renderBans() {
+            const list = $('bans-list');
+            const q = $('search-bans').value.toLowerCase().trim();
+            const entries = Object.entries(DB.Ban_List || {}).filter(([id, obj]) => {
+                if (!q) return true;
+                return id.toLowerCase().includes(q) || String(obj?.Reason || '').toLowerCase().includes(q);
+            });
+            if (!entries.length) {
+                list.innerHTML = '<div class="empty-state">No entries in Ban_List</div>';
+                return;
+            }
+            list.innerHTML = entries.map(([hwid, obj]) => {
+                const isBanned = obj?.Banned === true;
+                const reason = obj?.Reason || '';
+                const enc = encodeURIComponent(hwid);
+                return `
+                <div class="glass-card" style="padding:14px; border-left:3px solid ${isBanned ? 'var(--danger)' : 'rgba(255,255,255,0.2)'};">
+                    <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; margin-bottom:9px;">
+                        <span class="dev-id" data-ban-copy="${enc}" style="color:${isBanned ? 'var(--danger)' : '#fff'}; font-size:0.84rem; flex:1;"><i class="fas fa-ban" style="margin-right:6px;"></i>${esc(hwid)}</span>
+                        <label class="toggle danger" title="Toggle Banned">
+                            <input type="checkbox" data-ban-toggle="${enc}" ${isBanned ? 'checked' : ''}>
+                            <span class="slider"></span>
+                        </label>
+                    </div>
+                    <div style="font-size:0.74rem; color:var(--text-muted); background:rgba(0,0,0,0.34); padding:8px 11px; border-radius:9px; margin-bottom:10px; line-height:1.4;">
+                        ${esc(reason || '(No reason set)')}
+                    </div>
+                    <div class="action-row">
+                        <button type="button" class="act-btn edit" data-ban-edit="${enc}"><i class="fas fa-pen"></i> Edit Reason</button>
+                        <button type="button" class="act-btn del" data-ban-del="${enc}"><i class="fas fa-trash"></i> Delete</button>
+                    </div>
+                </div>`;
+            }).join('');
+        }
+
+        /* --- SETTINGS (App_Status & Update) --- */
+        function ensureSelectOption(selectEl, value) {
+            if (!value) return;
+            const exists = Array.from(selectEl.options).some(o => o.value === value);
+            if (!exists) {
+                const opt = document.createElement('option');
+                opt.value = value;
+                opt.textContent = value;
+                selectEl.appendChild(opt);
+            }
+            selectEl.value = value;
+        }
+
+        function loadSettingsForm() {
+            const s = DB.App_Status || {};
+            const u = DB.Update || {};
+
+            $('hdr-title').textContent = s.Title || 'Admin Panel';
+            $('cfg-title').value = s.Title ?? '';
+            $('cfg-subtitle').value = s.Subtitle ?? '';
+            $('cfg-hint').value = s.Input_Hint ?? '';
+            $('cfg-confirm-txt').value = s.Confirm_Button_Text ?? '';
+            $('cfg-demo-txt').value = s.Demo_Button_Text ?? '';
+            ensureSelectOption($('cfg-demo-mode'), s.Demo_Mode ?? 'TRIAL');
+            $('cfg-demo-min').value = Number.isFinite(Number(s.Demo_Minutes)) ? Number(s.Demo_Minutes) : 5;
+            $('cfg-demo-link').value = s.Demo_Link ?? '';
+            $('cfg-admin-link').value = s.Admin_Link ?? '';
+            $('cfg-tz').value = s.Timezone ?? 'Asia/Kolkata';
+            $('cfg-emg-mode').checked = s.Emergency_Mode === true;
+            $('cfg-emg-msg').value = s.Emergency_Msg ?? '';
+
+            $('upd-enabled').checked = u.Enabled === true;
+            $('upd-force').checked = u.Force_Update === true;
+            $('upd-version').value = u.Latest_Version ?? '';
+            $('upd-btn').value = u.Button_Text ?? '';
+            $('upd-title').value = u.Title ?? '';
+            $('upd-msg').value = u.Message ?? '';
+            $('upd-url').value = u.Update_Url ?? '';
+        }
+
+        async function saveSettings() {
+            const btn = $('save-settings-btn');
+            const orig = btn.innerHTML;
+            btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Saving...';
+
+            const minsRaw = parseInt($('cfg-demo-min').value, 10);
+            const newStatus = {
+                Admin_Link: $('cfg-admin-link').value.trim(),
+                Confirm_Button_Text: $('cfg-confirm-txt').value.trim(),
+                Demo_Button_Text: $('cfg-demo-txt').value.trim(),
+                Demo_Link: $('cfg-demo-link').value.trim(),
+                Demo_Minutes: Number.isFinite(minsRaw) && minsRaw >= 0 ? minsRaw : 5,
+                Demo_Mode: $('cfg-demo-mode').value,
+                Emergency_Mode: $('cfg-emg-mode').checked,
+                Emergency_Msg: $('cfg-emg-msg').value.trim(),
+                Input_Hint: $('cfg-hint').value,
+                Subtitle: $('cfg-subtitle').value.trim(),
+                Timezone: $('cfg-tz').value.trim() || 'Asia/Kolkata',
+                Title: $('cfg-title').value.trim()
+            };
+
+            const newUpdate = {
+                Button_Text: $('upd-btn').value.trim(),
+                Enabled: $('upd-enabled').checked,
+                Force_Update: $('upd-force').checked,
+                Latest_Version: $('upd-version').value.trim(),
+                Message: $('upd-msg').value.trim(),
+                Title: $('upd-title').value.trim(),
+                Update_Url: $('upd-url').value.trim()
+            };
+
+            DB.App_Status = newStatus;
+            DB.Update = newUpdate;
+            $('hdr-title').textContent = newStatus.Title || 'Admin Panel';
+
+            const ok = await fbPatch('', { App_Status: newStatus, Update: newUpdate });
+            btn.innerHTML = orig;
+            toast(ok ? 'App_Status & Update saved' : 'Saved locally (sync failed)', ok ? 'success' : 'error');
+        }
+
+        function copyFullJson() {
+            copyText(JSON.stringify(DB, null, 2));
+        }
+
+        function downloadJsonBackup() {
+            const blob = new Blob([JSON.stringify(DB, null, 2)], { type: 'application/json' });
+            const a = document.createElement('a');
+            a.href = URL.createObjectURL(blob);
+            a.download = `dpmods-backup-${new Date().toISOString().slice(0, 10)}.json`;
+            a.click();
+            setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+            toast('Backup exported', 'success', 'fa-download');
+        }
+
+        function renderAll() {
+            renderStats();
+            renderKeys();
+            renderDemos();
+            renderBans();
+        }
+
+        /* --- INIT --- */
+        window.addEventListener('DOMContentLoaded', () => {
+            $('auth-url').value = getStore(STORE_URL, '');
+            $('auth-secret').value = getStore(STORE_SEC, '');
+            renderHistory();
+        });
+    </script>
+</body>
+</html>
